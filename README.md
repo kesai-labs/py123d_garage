@@ -287,26 +287,13 @@ Closed-loop [NavSafe-∞](https://github.com/VAIL-UCLA/NavSafe-infty) results on
 
 </div>
 
-## License and citation
-
-The code in this repository is released under the Apache 2.0 license unless stated otherwise. The [pretrained checkpoints](https://huggingface.co/kesai-labs/py123d_garage_pretrained_checkpoints) are released under CC BY-NC-SA 4.0, because their training data allow only non-commercial use; the datasets keep their own licenses. If you use this software, please cite:
+## Citation
 
 ```bibtex
 @article{Dauner2026ARXIV,
   title={123D: Unifying Multi-Modal Autonomous Driving Data at Scale},
-  author={Dauner, Daniel and Charraut, Valentin and Berle, Bastian and Li, Tianyu and Nguyen, Long and Wang, Jiabao and Jing, Changhui and Igl, Maximilian and Caesar, Holger and Ivanovic, Boris and Geiger, Andreas and Chitta, Kashyap},
+  author={Dauner, Daniel and Nguyen, Long and Charraut, Valentin and Berle, Bastian and Li, Tianyu and Wang, Jiabao and Jing, Changhui and Igl, Maximilian and Caesar, Holger and Ivanovic, Boris and Liao, Yiyi and Geiger, Andreas and Chitta, Kashyap},
   journal={arXiv preprint arXiv:2605.08084},
-  year={2026}
-}
-```
-
-If you use TransFuser-K1 or its checkpoints, please also cite:
-
-```bibtex
-@inproceedings{Nguyen2026CVPR,
-  title={LEAD: Minimizing Learner-Expert Asymmetry in End-to-End Driving},
-  author={Long Nguyen and Micha Fauth and Bernhard Jaeger and Daniel Dauner and Maximilian Igl and Andreas Geiger and Kashyap Chitta},
-  booktitle={Conference on Computer Vision and Pattern Recognition (CVPR)},
   year={2026}
 }
 ```
