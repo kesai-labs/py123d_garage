@@ -30,7 +30,6 @@ uv sync --extra all
 uv run --no-sync compile-protos
 
 # 4. Install py123d_garage into the Alpasim's virtual environment
-# HACK: remove the exclude-newer when py123d is old enough.
-# uv pip install --python .venv/bin/python --exclude-newer "$(date -u +%FT%TZ)" -e "${_garage_root}"
-uv pip install --python .venv/bin/python -e "${_garage_root}"
+# Alpasim's pyproject holds back packages younger than 3 days; py123d is exempt, so a new pin installs at once.
+uv pip install --python .venv/bin/python --exclude-newer-package "py123d=$(date -u +%FT%TZ)" -e "${_garage_root}"
 uv run python -c "import py123d_garage.evaluation.alpasim.evaluate"
