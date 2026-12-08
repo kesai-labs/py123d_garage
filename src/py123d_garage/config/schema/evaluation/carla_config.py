@@ -26,39 +26,58 @@ class CarlaBenchmarkConfig(AbstractBenchmarkConfig):
 
     # Leaderboard routes XML the evaluator drives.
     routes_file: str = MISSING
-    # Leaderboard flavor under lib/carla/benchmark the routes belong to: standard or bench2drive.
-    benchmark: str = "standard"
-    # Dataset name written into the live scene's log metadata.
-    dataset: str = "carla"
+    # The ego vehicle, its sensors and the CARLA version: a data generation preset, as module:function.
+    rig_preset: str = MISSING
+    # Dataset name written into the live scene's log metadata; the policy reads the sensors it has for this dataset.
+    dataset: str = MISSING
     # Town name written into the live scene's log metadata.
     location: str = ""
-    # Past ticks the live scene keeps for the policy's history.
-    num_history_iterations: int = 4
-    # Smooths the GNSS and compass readings into the ego pose.
-    use_kalman_filter: bool = True
+    # Writes the front camera's raw frames at its full size at every tick to front_camera.mp4 next to the drive video.
+    front_camera_video: bool = False
+    # The cameras' post-process effects (bloom, lens flare, auto exposure of CARLA's camera profile); None keeps the
+    # blueprint's default.
+    camera_postprocess: bool | None = None
+    # Ego-hood overlay from common/sensor/assets/ego_hoods pasted onto the front camera; None leaves the frame as it is.
+    ego_hood: str | None = None
+    # Puts the ego frame's origin on the ground under the rear axle, as physical-ai-av and nurec do; False keeps it at
+    # axle height, as nuplan does.
+    imu_on_ground: bool = False
+    # Steers at the trajectory's point this many seconds of the current speed ahead (pure pursuit) instead of the model
+    # predictive control's curvature; 0 keeps the model predictive control.
+    steering_lookahead_s: float = 0.0
+    # Cameras of evaluation/carla/agent.py SHOWCASE_CAMERAS (chase, cabin) written at every tick to <name>_camera.mp4.
+    showcase_cameras: list[str] = field(default_factory=list)
+    showcase_camera_width: int = 1920
+    showcase_camera_height: int = 1080
+    # Appends the policy's trajectory, plan outputs (path, waypoints), boxes and target points, the ego pose and the showcase cameras' poses of every tick
+    # to predictions.pkl, for overlays drawn afterwards.
+    prediction_log: bool = False
+    # The data generation expert's weights: when set, the expert drives the traffic, the pedestrians and the traffic
+    # lights, and the leaderboard spawns no traffic of its own.
+    expert_traffic_weights_file: str | None = None
+    # Traffic vehicles and pedestrians the expert keeps within expert_traffic_radius_m of the ego.
+    expert_traffic_vehicles: int = 40
+    expert_traffic_pedestrians: int = 150
+    expert_traffic_radius_m: float = 120.0
+    # Built road maps of the expert are kept here and reused; empty builds the map on every route.
+    road_map_cache_dir: str = ""
     # Writes a drive video every n-th tick; 0 disables the recording.
     visualization_interval: int = 0
     # TCP port of the CARLA server.
     port: int = 2000
     # TCP port of the CARLA traffic manager.
     traffic_manager_port: int = 8000
-    # Seed of the traffic manager's random traffic behavior.
-    traffic_manager_seed: int = 0
-    # How often every route in the routes file is driven.
-    repetitions: int = 1
     # CARLA client timeout in seconds.
-    timeout: float = 300.0
+    timeout_s: float = 300.0
     # Continues an earlier run from the results.json in the output dir.
     resume: bool = False
-    # Leaderboard debug verbosity; 0 prints no debug output.
-    debug: int = 0
 
     # -- The CARLA leaderboard protocol, hard-coded --
 
     @property
     @override
     def required_trajectory_horizon_us(self) -> PositiveInt:
-        """Window the agent's controller tracks waypoints over; replanning happens every tick."""
+        """Horizon of the agent's model predictive control; replanning happens every tick."""
         return 2_000_000
 
     @property

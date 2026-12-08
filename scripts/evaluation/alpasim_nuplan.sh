@@ -13,10 +13,10 @@ _preset="+e2e_challenge_nuplan=dev +cameras=${CAMERAS:-nuplan_3cam}"
 _scene_ids="[2021.05.25.14.16.10_veh-35_00083_00485-0c318d7923d15b78]"
 _sensor_rig_dataset=nuplan
 
-# Declare input and output directories relative to py123d_garage; the checkpoint defaults to seed 0 of the newest posttrain run
-_posttrain_run_dirs=(outputs/training/all/*/posttrain/)
-_posttrain_checkpoint_files=("${_posttrain_run_dirs[-1]%/}"/model_0_*.pth)
-_checkpoint_file="${CHECKPOINT_FILE:-${_posttrain_checkpoint_files[-1]}}"
+# Declare input and output directories relative to py123d_garage; the checkpoint defaults to seed 0 of the last epoch of the newest training run
+_run_dirs=(outputs/training/all/*/)
+_checkpoint_files=("${_run_dirs[-1]%/}"/model_0_*.pth)
+_checkpoint_file="${CHECKPOINT_FILE:-${_checkpoint_files[-1]}}"
 [[ -f "${_checkpoint_file}" ]] || { echo "missing ${_checkpoint_file}" >&2; exit 1; }
 _checkpoint_file="$(realpath "${_checkpoint_file}")"
 _sensor_rig_file="$(realpath "${SENSOR_RIG_FILE:-$(dirname "${_checkpoint_file}")/sensor_rig_${_sensor_rig_dataset}.yaml}")"

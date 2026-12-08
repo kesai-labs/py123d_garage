@@ -10,10 +10,12 @@ import torch
 from py123d.datatypes import CameraID
 
 from py123d_garage.api.abstract_policy_config import uniform_offsets_us
+from py123d_garage.config.schema.policy.base_bev_config import CameraConfig
 from py123d_garage.config.schema.policy.policy_config import PolicyConfig
-from py123d_garage.config.schema.policy.transfuser_config import BackboneConfig, CameraConfig, TransfuserConfig
-from py123d_garage.policy.transfuser.features import TransfuserFeatures
+from py123d_garage.config.schema.policy.transfuser_config import BevEncoderConfig, TransfuserConfig
+from py123d_garage.policy.base_bev.features import BevCameraGeometryFeatures
 from py123d_garage.policy.transfuser.transfuser_policy import TransfuserPolicy
+from tests.unit.policy.base_bev.camera_geometry import camera_geometry
 
 _THREE_CAMERAS = {"physical-ai-av": [CameraID.FTCAM_L0, CameraID.FTCAM_F0, CameraID.FTCAM_R0]}
 
@@ -34,7 +36,7 @@ def test_policy_hands_over_its_camera_layout(
     config = TransfuserConfig(
         trajectory_offsets_us=uniform_offsets_us(500_000, 4_000_000),
         required_target_point_distances_m=[],
-        backbone_config=BackboneConfig(image_encoder_pretrained=False),
+        bev_encoder_config=BevEncoderConfig(vision_encoder_pretrained=False),
         camera_config=CameraConfig(
             input_cameras=_THREE_CAMERAS,
             past_camera_offset_us=past_camera_offset_us,
@@ -42,9 +44,11 @@ def test_policy_hands_over_its_camera_layout(
         ),
     )
     policy = TransfuserPolicy(PolicyConfig(transfuser_config=config))
-    features = TransfuserFeatures(
+    features = BevCameraGeometryFeatures(
         camera_feature=torch.zeros(2, 3, 256, 1024, dtype=torch.uint8),
         velocity=torch.ones(2, 1),
+        camera_from_bev=camera_geometry(config, 2)[0],
+        camera_model=camera_geometry(config, 2)[1],
     )
     calls: list[tuple[int, int, int]] = []
 

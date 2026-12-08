@@ -7,6 +7,8 @@ import abc
 import dataclasses
 
 import jaxtyping as jt
+import numpy as np
+import numpy.typing as npt
 import torch
 from py123d.api import SceneAPI
 from torch import Tensor
@@ -80,3 +82,14 @@ class AbstractPredictions(TensorBundle, abc.ABC):
     def plan_outputs(self) -> dict[str, Tensor]:
         """The planning outputs besides the driven trajectory, by name, for logging; none unless a policy declares some."""
         return {}
+
+    @property
+    def current_boxes_vehicle_system(self) -> list[jt.Float32[npt.NDArray[np.float32], "_ 8"]] | None:
+        """
+        The confident boxes of the current frame in the ego vehicle system, for logging.
+
+        Returns:
+            (x, y, w, h, yaw, velocity, class, score) of every box, one array per sample; None unless a policy predicts
+            boxes.
+        """
+        return None

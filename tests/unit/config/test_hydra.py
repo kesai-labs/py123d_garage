@@ -20,10 +20,10 @@ from py123d_garage.common.config_help import (
     register_schema,
     run_dir,
 )
-from py123d_garage.config.presets.training.latent_transfuser import pretrain as latent_transfuser_pretrain
+from py123d_garage.config.presets.training.latent_transfuser import resnet34 as latent_transfuser_resnet34
 from py123d_garage.config.schema.training.training_config import TrainingConfig
 
-_PRESET = "py123d_garage.config.presets.training.latent_transfuser:pretrain"
+_PRESET = "py123d_garage.config.presets.training.latent_transfuser:resnet34"
 
 
 @pytest.fixture
@@ -102,10 +102,10 @@ def test_cross_key_interpolation_in_yaml_is_rejected(config_dir: Path) -> None:
 
 def test_hydra_target_key_names_the_policy(config_dir: Path) -> None:
     (config_dir / "training" / "targeted.yaml").write_text(
-        "# @package _global_\npolicy_config:\n  _target_: my_package.my_policy.MyPolicy\n",
+        "# @package _global_\npolicy_config:\n  _target_: py123d_garage.policy.bevformer.bevformer_policy.BevformerPolicy\n",
     )
     config = load_config(TrainingConfig, "train", args=[_user_dir(config_dir), "training=targeted"])
-    assert config.policy_config.target == "my_package.my_policy:MyPolicy"
+    assert config.policy_config.target == "py123d_garage.policy.bevformer.bevformer_policy:BevformerPolicy"
 
 
 def test_env_overrides_sit_below_the_command_line(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -132,7 +132,7 @@ def test_hydra_main_composes_the_plan_and_owns_the_run_dir(monkeypatch: pytest.M
     task()
     assert seen["config"].num_seeds == 3
     assert [source.garage_scene_filter.split_names for source in seen["config"].offline_data_sources] == [
-        source.garage_scene_filter.split_names for source in latent_transfuser_pretrain().offline_data_sources
+        source.garage_scene_filter.split_names for source in latent_transfuser_resnet34().offline_data_sources
     ]
     assert seen["run_dir"] == tmp_path
     assert (tmp_path / "hydra" / "overrides.yaml").is_file()

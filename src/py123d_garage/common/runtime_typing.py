@@ -25,7 +25,7 @@ def import_unwrapped(module_name: str) -> None:
     Args:
         module_name: dotted path of the module to import unwrapped.
     """
-    if hook_manager is None:
+    if hook_manager is None or hook_manager.hook not in sys.meta_path:
         importlib.import_module(module_name)
         return
     # A hooked package __init__ runs inside the jaxtyping loader, which patches cache_from_source to its own .pyc tag;

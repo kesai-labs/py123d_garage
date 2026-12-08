@@ -417,6 +417,37 @@ def test_wrong_interval_raises() -> None:
         )
 
 
+def test_shorter_interval_passes_when_allowed() -> None:
+    _verify_stream_records_declared_interval(
+        _timestamps_us(10_000, 50),
+        interval_us=100_000,
+        provider="the source at '/data/123D'",
+        stream="ego states",
+        shorter_allowed=True,
+    )
+
+
+def test_shorter_interval_raises_by_default() -> None:
+    with pytest.raises(ValueError, match=r"declares camera PCAM_F0 every 100000 µs"):
+        _verify_stream_records_declared_interval(
+            _timestamps_us(10_000, 50),
+            interval_us=100_000,
+            provider="the source at '/data/123D'",
+            stream="camera PCAM_F0",
+        )
+
+
+def test_longer_interval_raises_when_shorter_allowed() -> None:
+    with pytest.raises(ValueError, match=r"declares ego states every 10000 µs"):
+        _verify_stream_records_declared_interval(
+            _timestamps_us(100_000, 20),
+            interval_us=10_000,
+            provider="the source at '/data/123D'",
+            stream="ego states",
+            shorter_allowed=True,
+        )
+
+
 def test_dropped_frames_do_not_skew_the_period() -> None:
     timestamps = _timestamps_us(100_000, 30)
     with_holes = [t for index, t in enumerate(timestamps) if index % 4 != 3]
@@ -483,4 +514,4 @@ def test_source_verifies_a_scene() -> None:
     )
     verify_offline_data_source_scenes_declared_intervals(source, _scene(ego_period_us=100_000))
     with pytest.raises(ValueError, match=r"the source at '/data/123D' declares ego states"):
-        verify_offline_data_source_scenes_declared_intervals(source, _scene(ego_period_us=50_000))
+        verify_offline_data_source_scenes_declared_intervals(source, _scene(ego_period_us=200_000))

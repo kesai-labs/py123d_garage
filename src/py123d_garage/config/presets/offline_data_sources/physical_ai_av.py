@@ -36,7 +36,9 @@ def _physical_ai_av(
             min_remaining_route_m=max(policy_config.required_target_point_distances_m, default=0.0),
             timestamp_threshold_s=timestamp_threshold_s,
             required_scene_modalities=[
-                "ego_state_se3",
+                # The egomotion past a clip has holes (the car at rest or slow); the labels are read by timestamp
+                # and cross them on straight lines, so only the frames up to the anchor need an ego state.
+                "ego_state_se3@history+initial",
                 *[
                     f"lidar.{lidar.name.lower()}@{lidar_scope}"
                     for lidar in policy_config.required_lidars.get("physical-ai-av", [])

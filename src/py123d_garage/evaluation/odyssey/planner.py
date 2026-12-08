@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import copy
 import math
+import os
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Final, cast
 
@@ -27,6 +29,7 @@ from py123d.datatypes import (
     LogMetadata,
     ModalityType,
     PinholeCameraMetadata,
+    PinholeDistortion,
     PinholeIntrinsics,
     Timestamp,
 )
@@ -63,7 +66,13 @@ class GaragePlanner(NavsimPlanner):
 
     @override
     def build(self) -> None:
-        """Builds the policy from the checkpoint and its config.yaml, and the route reader of the scene's route file."""
+        """
+        Builds the policy from the checkpoint and its config.yaml, and the route reader of the scene's route file.
+
+        With PY123D_GARAGE_ODYSSEY_TARGET_POINTS=0, the policy reads no route and so no target points.
+        With PY123D_GARAGE_ODYSSEY_AUDIT=1, every replan writes the ego pose, the route, the plan and the policy's
+        features, navigation and predictions to <run>/runtime/garage_audit/<time_us>.npz.
+        """
         config = load_evaluation_config(
             OdysseyBenchmarkConfig,
             "evaluate_odyssey",
@@ -89,9 +98,14 @@ class GaragePlanner(NavsimPlanner):
             **{name: declared_cameras.get(name, False) for name in RIG_CAMERAS},
         )
         self._route_builder = StaticRouteCenterline(None, sidecar_dir=self.route_file, strict=True)
+        self._target_points = os.environ.get("PY123D_GARAGE_ODYSSEY_TARGET_POINTS") != "0"
         self._scene_api: OnlineSceneAPI | None = None
         self._camera_metadatas: dict[str, PinholeCameraMetadata] = {}
         self._plan: CachedPlan | None = None
+        self._audit_dir: Path | None = None
+        if os.environ.get("PY123D_GARAGE_ODYSSEY_AUDIT") == "1":
+            self._audit_dir = Path(os.environ["ODYSSEY_RUNTIME_OUTPUT"]) / "garage_audit"
+            self._audit_dir.mkdir(parents=True, exist_ok=True)
 
     @property
     @override
@@ -205,7 +219,7 @@ class GaragePlanner(NavsimPlanner):
                 cache_source_info=provided_route_source_info("odyssey route centerline"),
                 source="provided",
             )
-            if len(route_xy) >= 2
+            if self._target_points and len(route_xy) >= 2
             else None,
         )
         snapshot = scene_api.snapshot()
@@ -227,6 +241,22 @@ class GaragePlanner(NavsimPlanner):
                 dict(predictions.named_tensors()),
             )
         poses_rig = predictions.ego_trajectory_se2[0].float().cpu().numpy().astype(np.float64)
+        if self._audit_dir is not None:
+            np.savez(
+                self._audit_dir / f"{time_us:012d}.npz",
+                ego_pose_global=ego_pose_local,
+                route_xy_global=route_xy,
+                plan_rig=poses_rig,
+                **{
+                    f"features.{name}": tensor[0].float().numpy().astype(np.float16)
+                    for name, tensor in features.named_tensors()
+                },
+                **{f"navigation.{name}": tensor[0].float().numpy() for name, tensor in navigation.named_tensors()},
+                **{
+                    f"predictions.{name}": tensor[0].float().cpu().numpy()
+                    for name, tensor in predictions.named_tensors()
+                },
+            )
         return make_plan(poses_rig, ego_pose_local, time_us, policy_config.trajectory_offsets_us)
 
 
@@ -268,9 +298,10 @@ def _camera_metadata(
         image: a rendered frame of the camera.
 
     Returns:
-        the undistorted pinhole camera metadata, mounted relative to the rear axle.
+        the pinhole camera metadata with the lens distortion the runtime reports, mounted relative to the rear axle.
     """
     intrinsic = np.asarray(calibration["cam_intrinsic"], dtype=np.float64)
+    distortion = np.asarray(calibration["distortion"], dtype=np.float64)
     x, y, z = (float(value) for value in calibration["sensor2ego_translation"])
     qw, qx, qy, qz = (float(value) for value in calibration["sensor2ego_rotation"])
     return PinholeCameraMetadata(
@@ -282,11 +313,11 @@ def _camera_metadata(
             cx=float(intrinsic[0, 2]),
             cy=float(intrinsic[1, 2]),
         ),
-        distortion=None,
+        distortion=PinholeDistortion(*distortion.tolist()) if distortion.any() else None,
         width=int(image.shape[1]),
         height=int(image.shape[0]),
         camera_to_imu_se3=PoseSE3(x=x, y=y, z=z, qw=qw, qx=qx, qy=qy, qz=qz),
-        is_undistorted=True,
+        is_undistorted=not distortion.any(),
     )
 
 

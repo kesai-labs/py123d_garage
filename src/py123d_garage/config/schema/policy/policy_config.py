@@ -7,6 +7,7 @@ from dataclasses import dataclass
 
 from omegaconf import MISSING
 
+from py123d_garage.config.schema.policy.bevformer_config import BevformerConfig
 from py123d_garage.config.schema.policy.transfuser_config import TransfuserConfig
 
 
@@ -19,6 +20,9 @@ class PolicyConfig:
     # TransFuser's block, read when target names the TransfuserPolicy.
     transfuser_config: TransfuserConfig | None = None
 
+    # BEVFormer's block, read when target names the BevformerPolicy.
+    bevformer_config: BevformerConfig | None = None
+
     # -- Atomic settings --
 
     # module:Class path of the AbstractPolicy implementation.
@@ -29,7 +33,7 @@ class PolicyConfig:
 class EvaluationPolicyConfig(PolicyConfig):
     """The policy under evaluation, with the checkpoint and sensor rig files it loads."""
 
-    # Checkpoint files: one loads the policy's weights, several average an ensemble of one recipe.
+    # The checkpoint whose weights the policy loads, as a list of one; ensembles are left to downstream code.
     evaluation_checkpoint_files: list[str] = MISSING
 
     # Sensor rig YAML saved next to the checkpoint, from which the benchmark builds its served rig; edit it to change the rig.

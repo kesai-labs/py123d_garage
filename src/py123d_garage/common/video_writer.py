@@ -21,7 +21,7 @@ _CRF = 23
 class VideoWriter:
     """Records every n-th tick of each named view into its own MP4."""
 
-    def __init__(self, output_dir: Path, frame_interval: int, fps: float) -> None:
+    def __init__(self, output_dir: Path, frame_interval: int, fps: float, crf: int = _CRF) -> None:
         """
         Initializes the writer; the encoders start with the first frame of each view.
 
@@ -29,6 +29,7 @@ class VideoWriter:
             output_dir: directory the <view name>.mp4 files are written to.
             frame_interval: number of ticks between recorded frames.
             fps: frame rate of the videos.
+            crf: the x264 constant rate factor; lower is better quality.
         """
         assert shutil.which("ffmpeg") is not None, (
             "Recording views needs ffmpeg on PATH: install it with "
@@ -37,6 +38,7 @@ class VideoWriter:
         self._output_dir = output_dir
         self._frame_interval = frame_interval
         self._fps = fps
+        self._crf = crf
         self._encoders: dict[str, subprocess.Popen[bytes]] = {}
         output_dir.mkdir(parents=True, exist_ok=True)
 
@@ -115,7 +117,7 @@ class VideoWriter:
                 "-g",
                 "10",
                 "-crf",
-                str(_CRF),
+                str(self._crf),
                 "-pix_fmt",
                 "yuv420p",
                 "-vf",

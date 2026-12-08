@@ -11,10 +11,10 @@ cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 : "${ODYSSEY_SCENES_ROOT:?set ODYSSEY_SCENES_ROOT to the download of ADRLAB/odyssey-scenes}"
 : "${NUPLAN_MAPS_ROOT:?set NUPLAN_MAPS_ROOT to the nuPlan maps v1.1}"
 
-# Declare input and output directories relative to py123d_garage; the checkpoint defaults to seed 0 of the newest posttrain run
-_posttrain_run_dirs=(outputs/training/all/*/posttrain/)
-_posttrain_checkpoint_files=("${_posttrain_run_dirs[-1]%/}"/model_0_*.pth)
-_checkpoint_file="${CHECKPOINT_FILE:-${_posttrain_checkpoint_files[-1]}}"
+# Declare input and output directories relative to py123d_garage; the checkpoint defaults to seed 0 of the last epoch of the newest training run
+_run_dirs=(outputs/training/all/*/)
+_checkpoint_files=("${_run_dirs[-1]%/}"/model_0_*.pth)
+_checkpoint_file="${CHECKPOINT_FILE:-${_checkpoint_files[-1]}}"
 [[ -f "${_checkpoint_file}" ]] || { echo "missing ${_checkpoint_file}" >&2; exit 1; }
 _agent_config="$(realpath src/py123d_garage/evaluation/odyssey/configs/garage_transfuser.yaml)"
 _out_dir="$(realpath -m "${OUTPUT_DIR:-outputs/evaluation/odyssey/$(date +%F_%H-%M-%S)}")"
@@ -26,6 +26,22 @@ _runs_per_gpu="${RUNS_PER_GPU:-1}"
 CHECKPOINT_FILE="$(realpath "${_checkpoint_file}")"
 PY123D_GARAGE_PYTHON="$(command -v python)"
 export CHECKPOINT_FILE PY123D_GARAGE_PYTHON
+# With TARGET_POINTS=0 the policy reads no target points and plans without navigation intent.
+if [[ "${TARGET_POINTS:-1}" == 0 ]]; then
+	export PY123D_GARAGE_ODYSSEY_TARGET_POINTS=0
+fi
+
+# Render only what the policy reads, from its config: its cameras on the ticks it reads them, no larger than its camera
+# tile but no smaller than the Fixer's 1024 x 576, which restores every frame.
+_render_request="$(PYTHONPATH="${PWD}/src" python -m py123d_garage.evaluation.help.render_request odyssey "${CHECKPOINT_FILE}")"
+eval "${_render_request}"
+export ODYSSEY_RENDER_EVERY="${RENDER_EVERY_STEPS}"
+if [[ -n "${RENDER_MIN_SIZE}" ]]; then
+	_min_width="${RENDER_MIN_SIZE%x*}" _min_height="${RENDER_MIN_SIZE#*x}"
+	export ODYSSEY_RENDER_MIN_SIZE="$((_min_width > 1024 ? _min_width : 1024))x$((_min_height > 576 ? _min_height : 576))"
+fi
+# The Fixer keeps its GPU memory between frames instead of freeing it after each, with identical output.
+export ODYSSEY_FIXER_EMPTY_CACHE=0
 
 # Odyssey's shell environment, over the checkout and environments of lib/odyssey/tools/setup_odyssey.sh.
 export ODYSSEY_ROOT="${PWD}/lib/odyssey/odyssey"
@@ -69,8 +85,34 @@ flock "${TORCH_EXTENSIONS_DIR}/build.lock" "${ODYSSEY_SIM_PY}" -c "import gsplat
 _map_slots="$(bash "${ODYSSEY_ROOT}/OdysseyBenchmark/scripts/make_map_slots.sh" \
 	"${NUPLAN_MAPS_ROOT}" "${ODYSSEY_RUNTIME_ROOT}/maps" "${_gpus}" "${_runs_per_gpu}")"
 
-# Run the scenes (debug: three, mini: 30, all: the benchmark's 100) in both traffic modes, then print the results sheet.
+# One Fixer service per simulation slot keeps the model loaded across runs (lib/odyssey/tools/fixer_pool.patch): a
+# Fixer per run read its 5 GB of weights and started for about a minute on a busy node.
 cd "${ODYSSEY_ROOT}"
+export ODYSSEY_FIXER_POOL="${_out_dir}/fixer_pool"
+rm -rf "${ODYSSEY_FIXER_POOL}"
+mkdir -p "${ODYSSEY_FIXER_POOL}"
+_fixer_checkpoint="$("${ODYSSEY_SIM_PY}" -c 'from odyssey_runtime.launch import RESTORER
+from odyssey_renderer.omnire.restorer_client import _preset_paths
+print(_preset_paths(RESTORER)[1])')"
+_fixer_pids=()
+for _gpu in ${_gpus//,/ }; do
+	for ((_slot = 0; _slot < _runs_per_gpu; _slot++)); do
+		_fixer="${ODYSSEY_FIXER_POOL}/${_gpu}_${_slot}"
+		_port="$("${ODYSSEY_SIM_PY}" -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')"
+		: >"${_fixer}.lock"
+		env -u LD_LIBRARY_PATH -u PYTHONHOME -u TORCH_EXTENSIONS_DIR -u TORCH_CUDA_ARCH_LIST -u CUDA_HOME \
+			CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES="${_gpu}" PYTHONPATH="${ODYSSEY_FIXER_ROOT}/shims" \
+			FIXER_MODELS_DIR="${ODYSSEY_FIXER_ROOT}/models" HF_HUB_OFFLINE=1 PYTHONUNBUFFERED=1 PYTHONNOUSERSITE=1 \
+			"${ODYSSEY_FIXER_PY}" "${ODYSSEY_FIXER_ROOT}/fixer_server.py" --host 127.0.0.1 --port "${_port}" \
+			--checkpoint "${_fixer_checkpoint}" --src-dir "${ODYSSEY_FIXER_ROOT}/src" --label pool \
+			>"${_fixer}.log" 2>&1 &
+		_fixer_pids+=($!)
+		echo "http://127.0.0.1:${_port} $!" >"${_fixer}.url"
+	done
+done
+trap 'kill "${_fixer_pids[@]}" 2>/dev/null || true' EXIT
+
+# Run the scenes (debug: three, mini: 30, all: the benchmark's 100) in both traffic modes, then print the results sheet.
 "${ODYSSEY_SIM_PY}" -m odyssey_runtime eval \
 	--agent "${_agent_config}" \
 	--gpus "${_gpus}" \

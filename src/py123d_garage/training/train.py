@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import bisect
 import faulthandler
+import functools
 import gc
 import hashlib
 import logging
@@ -14,6 +15,8 @@ import math
 import multiprocessing
 import os
 import pickle
+import shutil
+import subprocess
 import sys
 import threading
 import time
@@ -67,6 +70,7 @@ from py123d_garage.common.config_help import (
     run_dir,
     save_config,
 )
+from py123d_garage.common.kernelizable import keep_native
 from py123d_garage.common.logging_setup import log_stage, setup_logging
 from py123d_garage.config.schema.training.training_config import TrainingConfig
 from py123d_garage.py123d_help.scene_builders import VerboseProcessPoolExecutor, build_scene_builder
@@ -74,6 +78,7 @@ from py123d_garage.training.callbacks import (
     BatchesProgressBar,
     EpochLoggingCallback,
     FreezeHeapCallback,
+    OptimizerGroupsCallback,
     PinMainProcessCallback,
     RecycleWorkersCallback,
     ShutdownCompileWorkersCallback,
@@ -89,9 +94,10 @@ from py123d_garage.training.compile_ahead import (
     example_batch,
 )
 from py123d_garage.training.dataset import TrainingDataset, TrainingSample
+from py123d_garage.training.extensions import prepare_extensions
 from py123d_garage.training.fill_session_cache import single_threaded, start_session_cache_fillers
-from py123d_garage.training.kernel_verification import kernel_patches_of
 from py123d_garage.training.lightning_module import PolicyLightningModule
+from py123d_garage.training.lr_scheduler import LearningRates
 from py123d_garage.training.pinned_batches import PinnedBatchSlots, ReleaseBatchSlotsCallback
 
 LOG = logging.getLogger(__name__)
@@ -100,7 +106,9 @@ LOG = logging.getLogger(__name__)
 _PREFETCH_THREADS = 16
 
 # Splits an evaluation suite scores: training on them contaminates the scores.
-HELD_OUT_SPLITS = frozenset({"nurec_val", "nuplan_test"})
+HELD_OUT_SPLITS = frozenset(
+    {"nurec_val", "nuplan_test", "nuscenes-interpolated_val", "av2-sensor_val", "wod-perception_val"},
+)
 # NuRec reconstructs physical-ai-av clips under the same uuid, so those splits hold the nurec suite's clips.
 NUREC_SOURCE_SPLIT_PREFIX = "physical-ai-av"
 # The anchor filter that drops the clips NuRec reconstructs.
@@ -223,8 +231,9 @@ def _cpu_partition(ranks: Ranks) -> tuple[tuple[set[int], set[int]], set[int]] |
     Split this rank's CPUs into two physical cores for the training process and the rest for its helpers.
 
     The training thread and the loader's pin-memory thread both stay busy, so each gets a core of its own. The main
-    cores are the highest-numbered ones, away from CPU 0 where the kernel's interrupt work lands. A launcher that leaves
-    every rank the whole node, unlike srun with CPU binding, gets the node's cores cut into one slice per local rank.
+    cores are the highest-numbered ones, away from CPU 0 where the kernel's interrupt work lands. Ranks that share one
+    CPU set (the whole node under Lightning's launcher, or a socket's share of it when the GPUs' CPUs are enforced)
+    cut its cores into one slice each; a rank bound to its own share, as by srun with CPU binding, keeps it whole.
 
     Args:
         ranks: this process's place among the job's ranks
@@ -243,9 +252,11 @@ def _cpu_partition(ranks: Ranks) -> tuple[tuple[set[int], set[int]], set[int]] |
     except OSError:
         return None
     core_ids = sorted(cores)
-    if ranks.ranks_per_node > 1 and cpus == _all_node_cpus():
-        first = len(core_ids) * ranks.local_rank // ranks.ranks_per_node
-        last = len(core_ids) * (ranks.local_rank + 1) // ranks.ranks_per_node
+    sharing_ranks = _sharing_ranks(len(cpus), len(_job_cpus()), ranks.ranks_per_node)
+    if sharing_ranks > 1:
+        slice_index = ranks.local_rank % sharing_ranks
+        first = len(core_ids) * slice_index // sharing_ranks
+        last = len(core_ids) * (slice_index + 1) // sharing_ranks
         core_ids = core_ids[first:last]
         cpus = {cpu for core_id in core_ids for cpu in cores[core_id]}
     if len(core_ids) < 4:
@@ -268,6 +279,49 @@ def _scene_share_dir(output_dir: Path) -> Path | None:
     """
     job_id = os.environ.get("SLURM_JOB_ID")
     return output_dir / f"scene_filter_{job_id}" if job_id else None
+
+
+def _sharing_ranks(num_cpus: int, num_job_cpus: int, ranks_per_node: int) -> int:
+    """
+    How many ranks of the node share this rank's CPU set, inferred from its size.
+
+    Ranks bound to disjoint sets each hold about a 1/ranks_per_node share of the job's CPUs; ranks that all hold the
+    same set hold it all; a socket's ranks hold the socket's share. The ranks sharing a set are assumed to have
+    consecutive local ranks, as launchers number the GPUs of a socket.
+
+    Args:
+        num_cpus: the CPUs in this rank's set
+        num_job_cpus: the CPUs the job owns on the node
+        ranks_per_node: the ranks of the node
+
+    Returns:
+        the ranks sharing the set, at least one
+    """
+    return min(ranks_per_node, max(1, round(ranks_per_node * num_cpus / max(num_job_cpus, 1))))
+
+
+def _job_cpus() -> set[int]:
+    """
+    The CPUs this job owns on the node: its Slurm job cgroup's CPU set, else the cgroup this process runs in, else
+    every CPU of the node.
+
+    On a shared node os.cpu_count() counts the other jobs' CPUs too; pools sized by it oversubscribe the job's share.
+
+    Returns:
+        the job's CPUs
+    """
+    try:
+        entry = Path("/proc/self/cgroup").read_text().strip().splitlines()[0]
+        own = Path("/sys/fs/cgroup") / entry.split(":", 2)[2].lstrip("/")
+    except (OSError, IndexError):
+        return _all_node_cpus()
+    job_id = os.environ.get("SLURM_JOB_ID")
+    directory = next((d for d in (own, *own.parents) if job_id and d.name == f"job_{job_id}"), own)
+    try:
+        cpus = _parse_cpu_list((directory / "cpuset.cpus.effective").read_text())
+    except (OSError, ValueError):
+        return _all_node_cpus()
+    return cpus or _all_node_cpus()
 
 
 def _all_node_cpus() -> set[int]:
@@ -302,11 +356,21 @@ def _scene_filter_executor(
         return VerboseProcessPoolExecutor(max_workers=scene_filter_workers)
     if ranks.global_rank != 0:
         return None
-    node_cpus = _all_node_cpus()
-    return VerboseProcessPoolExecutor(
-        max_workers=min(scene_filter_workers * ranks.ranks_per_node, len(node_cpus)),
-        cpus=node_cpus,
-    )
+    return VerboseProcessPoolExecutor(max_workers=_node_wide_workers(scene_filter_workers, ranks), cpus=_job_cpus())
+
+
+def _node_wide_workers(workers_per_rank: int, ranks: Ranks) -> int:
+    """
+    The workers of a pool that one rank runs for the whole node, capped by the job's CPUs.
+
+    Args:
+        workers_per_rank: the config's per-rank worker count
+        ranks: this process's place among the job's ranks
+
+    Returns:
+        the pool size
+    """
+    return min(workers_per_rank * ranks.ranks_per_node, len(_job_cpus()))
 
 
 def _filter_scenes_once(
@@ -572,6 +636,7 @@ def build_source_datasets(
                     source.cache_root,
                     policy.cache_signature(scenes[0].scene_metadata.dataset),
                     mirror_root=training_config.cache_mirror_root,
+                    max_open_envs=training_config.cache_max_open_logs,
                 )
         else:
             LOG.info(
@@ -584,7 +649,10 @@ def build_source_datasets(
             policy,
             permanent_cache=permanent_cache,
             session_cache=session_cache,
-            startup_num_workers=training_config.startup_num_workers,
+            # The checking rank groups and checks the source's scenes for the whole node.
+            startup_num_workers=_node_wide_workers(training_config.startup_num_workers, ranks)
+            if check_scene_coverage
+            else training_config.startup_num_workers,
             check_scene_coverage=check_scene_coverage,
             verify_store_coverage=training_config.check_cache_coverage,
             source_index=source_index,
@@ -653,6 +721,7 @@ class _MixtureSampler(Sampler[int]):
         source_weights: Sequence[float],
         seed: int,
         epochs_per_super_epoch: int,
+        samples_per_epoch: int | None = None,
     ) -> None:
         """
         Plan the epoch of a concatenation of sources.
@@ -662,9 +731,14 @@ class _MixtureSampler(Sampler[int]):
             source_weights: how often each source is drawn per epoch, relative to its own length.
             seed: base seed of the shuffling, one per super-epoch.
             epochs_per_super_epoch: consecutive epochs that share one shuffling.
+            samples_per_epoch: samples per epoch, reached by scaling every weight alike; None keeps the weights.
         """
         super().__init__()
-        self._sources: list[tuple[int, float]] = list(zip(source_lengths, source_weights, strict=True))
+        weighted_length = sum(length * weight for length, weight in zip(source_lengths, source_weights, strict=True))
+        self.weight_scale = 1.0 if samples_per_epoch is None else samples_per_epoch / weighted_length
+        self._sources: list[tuple[int, float]] = [
+            (length, weight * self.weight_scale) for length, weight in zip(source_lengths, source_weights, strict=True)
+        ]
         self._seed = seed
         self._epochs_per_super_epoch = epochs_per_super_epoch
         # Set after construction; Lightning iterates the loader before any epoch hook, so the epoch is read from it.
@@ -716,7 +790,7 @@ class MirrorCopier:
         Args:
             helper_cpus: the CPUs the copier is pinned to; None leaves it on the process's set.
             copy_threads: parallel NFS reads.
-            ranks: this process's place among the job's ranks, which pick its share of the logs.
+            ranks: this process's place among its node's ranks, which pick its share of the logs.
         """
         self._ranks = ranks
         context = multiprocessing.get_context("fork")
@@ -730,14 +804,14 @@ class MirrorCopier:
 
     def submit(self, label: str, cache_reader: CacheStoreReader, log_names: Sequence[str]) -> None:
         """
-        Queue this rank's stride of a source's logs.
+        Queue this rank's stride of a source's logs among its node's ranks, since every node has its own mirror.
 
         Args:
             label: names the source in the log
             cache_reader: the source's store reader, which copies a log on first access
             log_names: every selected log of the source
         """
-        share = list(log_names[self._ranks.global_rank :: self._ranks.world_size])
+        share = list(log_names[self._ranks.local_rank :: self._ranks.ranks_per_node])
         LOG.info(f"Mirror copier: queued {len(share)} of {len(log_names)} logs of {label}")
         self._queue.put((label, cache_reader, share))
 
@@ -858,6 +932,59 @@ def _export_sensor_rigs(
             yaml.safe_dump(rig, file, sort_keys=False)
 
 
+def _save_code_version(output_dir: Path, start_stamp: str) -> None:
+    """
+    Write the git commit, branch and uncommitted changes of the checkout this code runs from next to the training
+    outputs, as code_version_<start>.yaml and, when the checkout has changes, code_version_<start>.diff; a resumed
+    run adds its own pair.
+
+    Args:
+        output_dir: the run's output directory
+        start_stamp: this start's time, which names the files
+    """
+    code_dir = Path(__file__).resolve().parent
+
+    def git(*arguments: str) -> str:
+        return subprocess.run(
+            ["git", "-C", str(code_dir), *arguments],
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=120,
+        ).stdout
+
+    try:
+        repository = git("rev-parse", "--show-toplevel").strip()
+        commit = git("rev-parse", "HEAD").strip()
+        branch = git("rev-parse", "--abbrev-ref", "HEAD").strip()
+        diff = git("diff", "HEAD", "--binary")
+        changed_files = git("diff", "HEAD", "--name-only").splitlines()
+        untracked_files = git("ls-files", "--others", "--exclude-standard", "--full-name", ":/").splitlines()
+    except (OSError, subprocess.SubprocessError) as error:
+        LOG.warning(f"No code version recorded, {code_dir!s} is not a readable git checkout: {error}")
+        return
+    with (output_dir / f"code_version_{start_stamp}.yaml").open("w") as file:
+        yaml.safe_dump(
+            {
+                "repository": repository,
+                "branch": branch,
+                "commit": commit,
+                "changed_files": changed_files,
+                "untracked_files": untracked_files,
+            },
+            file,
+            sort_keys=False,
+        )
+    diff_note = ""
+    if diff:
+        (output_dir / f"code_version_{start_stamp}.diff").write_text(diff)
+        diff_note = f" (diff in code_version_{start_stamp}.diff)"
+    LOG.info(
+        f"Code: {repository} on {'a detached HEAD' if branch == 'HEAD' else branch} at {commit[:8]}, "
+        f"{len(changed_files)} changed and {len(untracked_files)} untracked files{diff_note}",
+    )
+
+
 def _reject_held_out_splits(
     offline_data_sources: list[OfflineTrainingDataSourceConfig],
 ) -> None:
@@ -896,7 +1023,8 @@ def _reject_held_out_splits(
     if held_out:
         raise ValueError(
             f"Training sources draw from the held-out splits {held_out}; "
-            f"nurec_val is AlpaSim's val suite and nuplan_test is navtest.",
+            f"nurec_val is AlpaSim's val suite, nuplan_test is nuPlan's held-out test split, and the nuScenes, Argoverse 2 and WOD "
+            f"val splits are their evaluation sets.",
         )
 
 
@@ -945,6 +1073,12 @@ def main(cfg: DictConfig) -> None:
     output_dir = run_dir()
     save_config(training_config)
     trainer_config = training_config.lightning_trainer_config
+    # Refuses a schedule that does not fit the training before the datasets are built.
+    LearningRates(
+        training_config.optimizer_config,
+        training_config.lr_schedule_config,
+        training_config.effective_max_epochs,
+    )
     # The trainer's own resolution of the devices and the step's precision context; it also sets cuDNN's flags.
     connector = _AcceleratorConnector(
         devices=trainer_config.devices,
@@ -955,6 +1089,11 @@ def main(cfg: DictConfig) -> None:
     )
     parallel_devices = connector._parallel_devices  # pyright: ignore[reportPrivateUsage]
     ranks = launcher_ranks(len(parallel_devices), trainer_config.num_nodes)
+    start_stamp = time.strftime("%Y-%m-%d_%H-%M-%S")
+    if ranks.global_rank == 0:
+        # config.yaml is the latest start's, the name readers look for; each start keeps its own copy too.
+        shutil.copyfile(output_dir / "config.yaml", output_dir / f"config_{start_stamp}.yaml")
+        _save_code_version(output_dir, start_stamp)
     partition = _cpu_partition(ranks) if training_config.dedicated_main_core else None
     main_cores, helper_cpus = partition if partition is not None else (None, None)
 
@@ -967,7 +1106,7 @@ def main(cfg: DictConfig) -> None:
         torch._C._set_sdp_priority_order(cudnn_first + [b for b in default_order if b not in cudnn_first])  # pyright: ignore[reportPrivateUsage]
     # DDP's graph splitting would turn 2 compiled graphs per seed into ~30 for little all-reduce overlap.
     torch._dynamo.config.optimize_ddp = False  # pyright: ignore[reportPrivateUsage]
-    # A frozen backbone's eval-mode batch norms fold into the convolution before each of them.
+    # A frozen BEV encoder's eval-mode batch norms fold into the convolution before each of them.
     torch._inductor.config.efficient_conv_bn_eval_fx_passes = True  # pyright: ignore[reportPrivateUsage]
     for name, value in training_config.inductor_config.items():
         setattr(torch._inductor.config, name, value)  # pyright: ignore[reportPrivateUsage]
@@ -980,7 +1119,7 @@ def main(cfg: DictConfig) -> None:
     loaded_batch_size = round(seed_batch_size * loaded_batch_factor)
     assert loaded_batch_factor >= 1, f"loaded_batch_factor {loaded_batch_factor} < 1"
     LOG.info(
-        f"{trainer_config.max_epochs} epochs on {trainer_config.devices} devices x "
+        f"{training_config.effective_max_epochs} epochs on {trainer_config.devices} devices x "
         f"{trainer_config.num_nodes} nodes, {training_config.num_seeds} seeds each drawing "
         f"{seed_batch_size} of the {loaded_batch_size} loaded samples and "
         f"{training_config.dataloader_config.num_workers} workers per device, "
@@ -1011,41 +1150,34 @@ def main(cfg: DictConfig) -> None:
     compile_aheads: list[CompileAhead] = []
     on_first_dataset: Callable[[TrainingDataset], None] | None = None
     compile_ahead_on = training_config.compile_ahead and training_config.compile_mode is not None
-    kernel_check_on = training_config.kernel_check and bool(kernel_patches_of(training_config.policy_config))
-    if compile_ahead_on or kernel_check_on:
+    if compile_ahead_on or training_config.use_extensions:
 
-        def check_kernels_and_compile_ahead(dataset: TrainingDataset) -> None:
+        def prepare_extensions_and_compile_ahead(dataset: TrainingDataset) -> None:
             """
-            Check the kernel patches on batches spread over the first source, then start compiling on its first batch.
+            Let the extensions pick their kernels on batches of the first source, then start compiling on its first
+            batch, which traces the kernels they picked.
 
             Args:
                 dataset: the first source's dataset
             """
             batch = example_batch(dataset, loaded_batch_size)
             device = connector.strategy.root_device
-            if kernel_check_on:
-                num_batches = training_config.kernel_check_num_batches
-                with log_stage("Checking the kernel patches against the plain torch policy"):
-                    lightning_module.to(device)
-                    lightning_module.verify_kernel_patches(
-                        [
-                            example_batch(dataset, loaded_batch_size, index * len(dataset) // num_batches)
-                            for index in range(num_batches)
-                        ],
-                        connector.precision_plugin.train_step_context,
-                        output_dir / "kernel_report.json" if ranks.global_rank == 0 else None,
-                    )
-            if compile_ahead_on:
-                compile_aheads.append(
-                    CompileAhead(
-                        lightning_module,
-                        batch,
-                        device,
-                        connector.precision_plugin.train_step_context,
-                    ),
+            train_step_context = connector.precision_plugin.train_step_context
+            if training_config.use_extensions:
+                lightning_module.to(device)
+                prepare_extensions(
+                    True,
+                    lightning_module.policy,
+                    functools.partial(lightning_module.run_eager_step, batch, train_step_context),
+                    output_dir if ranks.global_rank == 0 else None,
                 )
+                if training_config.native_kernelizables:
+                    keep_native(training_config.native_kernelizables)
+                    LOG.info(f"Extensions: {training_config.native_kernelizables} kept on native torch")
+            if compile_ahead_on:
+                compile_aheads.append(CompileAhead(lightning_module, batch, device, train_step_context))
 
-        on_first_dataset = check_kernels_and_compile_ahead
+        on_first_dataset = prepare_extensions_and_compile_ahead
 
     with log_stage(
         f"Building the datasets of {len(training_config.offline_data_sources)} data sources",
@@ -1095,7 +1227,17 @@ def main(cfg: DictConfig) -> None:
         [source.source_weight for source in training_config.offline_data_sources],
         0,
         epochs_per_super_epoch,
+        training_config.samples_per_epoch,
     )
+    if training_config.samples_per_epoch is not None:
+        draws = ", ".join(
+            f"{round(len(dataset) * source.source_weight * sampler.weight_scale)}"
+            for dataset, source in zip(source_datasets, training_config.offline_data_sources, strict=True)
+        )
+        LOG.info(
+            f"{training_config.samples_per_epoch} samples per epoch: source weights x{sampler.weight_scale:.3f}, "
+            f"draws per source {draws}",
+        )
     # batch_size and num_workers are per device.
     dataloader_kwargs = asdict(training_config.dataloader_config)
     dataloader_kwargs["batch_size"] = loaded_batch_size
@@ -1140,6 +1282,7 @@ def main(cfg: DictConfig) -> None:
             training_config.lightning_trainer_config.log_every_n_steps,
         ),
         EpochLoggingCallback(),
+        OptimizerGroupsCallback(output_dir),
     ]
     if training_config.trace_from_step is not None:
         callbacks.append(StepTraceCallback(training_config.trace_from_step, output_dir))
@@ -1154,12 +1297,13 @@ def main(cfg: DictConfig) -> None:
 
     training_loggers: list[Logger] = _build_loggers(training_config)
     trainer_kwargs = asdict(training_config.lightning_trainer_config)
+    trainer_kwargs["max_epochs"] = training_config.effective_max_epochs
     single_device = trainer_kwargs["devices"] == 1 and trainer_kwargs["num_nodes"] == 1
     if trainer_kwargs["strategy"] == "auto" and not single_device:
         # Skips DDP's per-forward broadcast of the BatchNorm running statistics; one device needs no DDP.
         trainer_kwargs["strategy"] = (
             _UnwrappedDDPStrategy()
-            if training_config.num_seeds > 1
+            if training_config.concurrent_seeds
             else DDPStrategy(
                 broadcast_buffers=False,
                 gradient_as_bucket_view=training_config.gradient_as_bucket_view,
@@ -1168,7 +1312,7 @@ def main(cfg: DictConfig) -> None:
         )
     # Lightning's own distributed sampler reshuffles the training order every epoch; the sampler splits the ranks itself.
     trainer_kwargs["use_distributed_sampler"] = False
-    if training_config.num_seeds > 1:
+    if training_config.concurrent_seeds:
         # Lightning refuses automatic clipping under manual optimization; the module clips from these values.
         trainer_kwargs["gradient_clip_val"] = None
         trainer_kwargs["gradient_clip_algorithm"] = None
@@ -1203,6 +1347,34 @@ def main(cfg: DictConfig) -> None:
         training_logger.log_hyperparams(asdict(training_config))
     if trainer.is_global_zero:
         _export_sensor_rigs([dataset.scenes[0] for dataset in source_datasets], str(output_dir))
+        code_version_file = output_dir / f"code_version_{start_stamp}.yaml"
+        for training_logger in training_loggers:
+            if not isinstance(training_logger, WandbLogger):
+                continue
+            wandb_run = cast(wandb.Run, training_logger.experiment)
+            if code_version_file.exists():
+                code_version = yaml.safe_load(code_version_file.read_text())
+                wandb_run.config.update(  # pyright: ignore[reportUnknownMemberType]
+                    {
+                        "code_version": {
+                            "branch": code_version["branch"],
+                            "commit": code_version["commit"],
+                            "uncommitted_changes": bool(code_version["changed_files"]),
+                        },
+                    },
+                    allow_val_change=True,
+                )
+            for file_name in (
+                f"config_{start_stamp}.yaml",
+                f"code_version_{start_stamp}.yaml",
+                f"code_version_{start_stamp}.diff",
+            ):
+                if (output_dir / file_name).exists():
+                    wandb_run.save(  # pyright: ignore[reportUnknownMemberType]
+                        str(output_dir / file_name),
+                        base_path=str(output_dir.parent),
+                        policy="now",
+                    )
 
     resume = (
         merged_resume_checkpoint(output_dir, list(range(training_config.num_seeds)), ranks.global_rank)
@@ -1219,7 +1391,7 @@ def main(cfg: DictConfig) -> None:
     # Before the loader workers fork. The fillers may fork while it compiles: a filler stuck on a lock it inherited
     # only leaves its share of the session cache to the loader.
     for compile_ahead in compile_aheads:
-        compile_ahead.join(training_config.step_watchdog_timeout_s)
+        compile_ahead.join(training_config.compile_ahead_timeout_s)
     LOG.info(f"Starting training{resume_note}{compile_note}")
     # sys.excepthook does not run for SystemExit or fatal signals, so a crashing rank would otherwise exit silently.
     try:

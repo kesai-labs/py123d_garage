@@ -1,0 +1,340 @@
+Lets the Leaderboard 2.0 evaluator hand the route scenario to agents that define set_scenario(), for infraction
+tracking, and exit hard when an exception escapes run(): that skips stop_scenario(), and the non-daemon watchdog
+threads left alive would otherwise block interpreter shutdown forever. The route parser drops Element.getchildren(),
+which Python 3.9 removed.
+Runs on CARLA 1.0: classic towns load as their '_Opt' variants, the ego is vehicle.lincoln.mkz, sensor data types
+come from the carla module (carla.libcarla is gone).
+Sensors may set a sensor_tick: they render at that rate, and the sensor interface waits for a slow sensor only on the
+frames its period group delivers. Agents with validate_sensors = False skip the challenge's sensor rules (data
+collection with ground-truth cameras), and every camera type takes its image size and field of view from the spec.
+--route-scenarios=0 drives the route without the scenarios of the route file.
+Sensor specs may carry an 'attributes' dict that is set on the blueprint as it is and replaces the challenge's values
+(lens model, samples per pixel, lidar channels, range and density), and --ego-blueprint selects the ego vehicle.
+
+diff --git a/leaderboard/autoagents/agent_wrapper.py b/leaderboard/autoagents/agent_wrapper.py
+index 873b7bc..628ec17 100644
+--- a/leaderboard/autoagents/agent_wrapper.py
++++ b/leaderboard/autoagents/agent_wrapper.py
+@@ -154,10 +154,11 @@ class AgentWrapper(object):
+             sensor_location = carla.Location()
+             sensor_rotation = carla.Rotation()
+ 
+-        if type_ == 'sensor.camera.rgb':
++        if type_.startswith('sensor.camera.'):
+             attributes['image_size_x'] = str(sensor_spec['width'])
+             attributes['image_size_y'] = str(sensor_spec['height'])
+-            attributes['fov'] = str(sensor_spec['fov'])
++            if 'fov' in sensor_spec:
++                attributes['fov'] = str(sensor_spec['fov'])
+ 
+             sensor_location = carla.Location(x=sensor_spec['x'], y=sensor_spec['y'],
+                                              z=sensor_spec['z'])
+@@ -225,6 +226,15 @@ class AgentWrapper(object):
+                                              yaw=sensor_spec['yaw'])
+         sensor_transform = carla.Transform(sensor_location, sensor_rotation)
+ 
++        # blueprint attributes of the spec replace the challenge's: lens models, lidar channels, range and density
++        attributes.update(sensor_spec.get('attributes', {}))
++
++        # sensor_tick only for sensors slower than the world tick; the attribute's default is every tick
++        if type_ not in ('sensor.opendrive_map', 'sensor.speedometer'):
++            delta_time = CarlaDataProvider.get_world().get_settings().fixed_delta_seconds
++            if float(sensor_spec.get('sensor_tick', 0.0)) > delta_time:
++                attributes['sensor_tick'] = str(sensor_spec['sensor_tick'])
++
+         return type_, id_, sensor_transform, attributes
+ 
+     def setup_sensors(self, vehicle):
+@@ -252,7 +262,9 @@ class AgentWrapper(object):
+                 sensor = CarlaDataProvider.get_world().spawn_actor(bp, sensor_transform, vehicle)
+ 
+             # setup callback
+-            sensor.listen(CallBack(id_, type_, sensor, self._agent.sensor_interface))
++            delta_time = world.get_settings().fixed_delta_seconds
++            period_frames = max(1, math.ceil(float(attributes.get('sensor_tick', 0.0)) / delta_time))
++            sensor.listen(CallBack(id_, type_, sensor, self._agent.sensor_interface, period_frames))
+             self._sensors_list.append(sensor)
+ 
+         # Some sensors miss sending data during the first ticks, so tick several times and remove the data
+diff --git a/leaderboard/envs/sensor_interface.py b/leaderboard/envs/sensor_interface.py
+index f77692a..0a6435c 100644
+--- a/leaderboard/envs/sensor_interface.py
++++ b/leaderboard/envs/sensor_interface.py
+@@ -131,22 +131,22 @@ class OpenDriveMapReader(BaseReader):
+ 
+ 
+ class CallBack(object):
+-    def __init__(self, tag, sensor_type, sensor, data_provider):
++    def __init__(self, tag, sensor_type, sensor, data_provider, period_frames=1):
+         self._tag = tag
+         self._data_provider = data_provider
+ 
+-        self._data_provider.register_sensor(tag, sensor_type, sensor)
++        self._data_provider.register_sensor(tag, sensor_type, sensor, period_frames)
+ 
+     def __call__(self, data):
+-        if isinstance(data, carla.libcarla.Image):
++        if isinstance(data, carla.Image):
+             self._parse_image_cb(data, self._tag)
+-        elif isinstance(data, carla.libcarla.LidarMeasurement):
++        elif isinstance(data, carla.LidarMeasurement):
+             self._parse_lidar_cb(data, self._tag)
+-        elif isinstance(data, carla.libcarla.RadarMeasurement):
++        elif isinstance(data, carla.RadarMeasurement):
+             self._parse_radar_cb(data, self._tag)
+-        elif isinstance(data, carla.libcarla.GnssMeasurement):
++        elif isinstance(data, carla.GnssMeasurement):
+             self._parse_gnss_cb(data, self._tag)
+-        elif isinstance(data, carla.libcarla.IMUMeasurement):
++        elif isinstance(data, carla.IMUMeasurement):
+             self._parse_imu_cb(data, self._tag)
+         elif isinstance(data, GenericMeasurement):
+             self._parse_pseudosensor(data, self._tag)
+@@ -198,17 +198,21 @@ class CallBack(object):
+ class SensorInterface(object):
+     def __init__(self):
+         self._sensors_objects = {}
++        self._sensor_periods = {}
++        self._last_capture_frame = {}
+         self._data_buffers = Queue()
+         self._queue_timeout = 10
++        self._low_rate_timeout = 2
+ 
+         # Only sensor that doesn't get the data on tick, needs special treatment
+         self._opendrive_tag = None
+ 
+-    def register_sensor(self, tag, sensor_type, sensor):
++    def register_sensor(self, tag, sensor_type, sensor, period_frames=1):
+         if tag in self._sensors_objects:
+             raise SensorConfigurationInvalid("Duplicated sensor tag [{}]".format(tag))
+ 
+         self._sensors_objects[tag] = sensor
++        self._sensor_periods[tag] = period_frames
+ 
+         if sensor_type == 'sensor.opendrive_map': 
+             self._opendrive_tag = tag
+@@ -217,24 +221,40 @@ class SensorInterface(object):
+         if tag not in self._sensors_objects:
+             raise SensorConfigurationInvalid("The sensor with tag [{}] has not been created!".format(tag))
+ 
++        self._last_capture_frame[tag] = max(frame, self._last_capture_frame.get(tag, frame))
+         self._data_buffers.put((tag, frame, data))
+ 
+     def get_data(self, frame):
+         """Read the queue to get the sensors data"""
+-        try:
+-            data_dict = {}
+-            while len(data_dict.keys()) < len(self._sensors_objects.keys()):
+-                # Don't wait for the opendrive sensor
+-                if self._opendrive_tag and self._opendrive_tag not in data_dict.keys() \
+-                        and len(self._sensors_objects.keys()) == len(data_dict.keys()) + 1:
+-                    break
+-
+-                sensor_data = self._data_buffers.get(True, self._queue_timeout)
+-                if sensor_data[1] != frame:
+-                    continue
+-                data_dict[sensor_data[0]] = ((sensor_data[1], sensor_data[2]))
+-
+-        except Empty:
+-            raise SensorReceivedNoData("A sensor took too long to send their data")
+-
+-        return data_dict
++        data_dict = {}
++        # A sensor with a sensor_tick (period > 1 frame) is due once its period passed since its last capture; it may
++        # render after the every-tick sensors arrived, and a capture it skips does not stall the tick.
++        def due(tag):
++            period = self._sensor_periods[tag]
++            last = self._last_capture_frame.get(tag)
++            return period <= 1 or (last is not None and frame - last >= period)
++
++        due_tags = [tag for tag in self._sensors_objects if tag != self._opendrive_tag and due(tag)]
++        start = time.time()
++        while any(tag not in data_dict for tag in due_tags):
++            late = [tag for tag in due_tags if tag not in data_dict]
++            every_tick_late = any(self._sensor_periods[tag] <= 1 for tag in late)
++            remaining = start + (self._queue_timeout if every_tick_late else self._low_rate_timeout) - time.time()
++            try:
++                if remaining <= 0:
++                    raise Empty
++                tag, data_frame, data = self._data_buffers.get(True, remaining)
++            except Empty:
++                if every_tick_late:
++                    raise SensorReceivedNoData("A sensor took too long to send their data")
++                break
++            if data_frame == frame:
++                data_dict[tag] = ((data_frame, data))
++
++        # captures of this frame that arrived before they were due
++        while not self._data_buffers.empty():
++            tag, data_frame, data = self._data_buffers.get_nowait()
++            if data_frame == frame:
++                data_dict[tag] = ((data_frame, data))
++
++        return data_dict
+\ No newline at end of file
+diff --git a/leaderboard/leaderboard_evaluator.py b/leaderboard/leaderboard_evaluator.py
+index e82f446..afc1cc5 100644
+--- a/leaderboard/leaderboard_evaluator.py
++++ b/leaderboard/leaderboard_evaluator.py
+@@ -208,7 +208,10 @@ class LeaderboardEvaluator(object):
+         """
+         Load a new CARLA world without changing the settings and provide data to CarlaDataProvider
+         """
+-        self.world = self.client.load_world(town, reset_settings=False)
++        # CARLA 1.0 ships the classic towns only as their layered '_Opt' variants
++        available = [m.split('/')[-1] for m in self.client.get_available_maps()]
++        map_to_load = town if town in available or town + '_Opt' not in available else town + '_Opt'
++        self.world = self.client.load_world(map_to_load, reset_settings=False)
+ 
+         # Large Map settings are always reset, for some reason
+         settings = self.world.get_settings()
+@@ -227,7 +230,7 @@ class LeaderboardEvaluator(object):
+         # Wait for the world to be ready
+         self.world.tick()
+ 
+-        map_name = CarlaDataProvider.get_map().name.split("/")[-1]
++        map_name = CarlaDataProvider.get_map().name.split("/")[-1].removesuffix("_Opt")
+         if map_name != town:
+             raise Exception("The CARLA server uses the wrong map!"
+                             " This scenario requires the use of map {}".format(town))
+@@ -263,7 +266,10 @@ class LeaderboardEvaluator(object):
+         # Load the world and the scenario
+         try:
+             self._load_and_wait_for_world(args, config.town)
+-            self.route_scenario = RouteScenario(world=self.world, config=config, debug_mode=args.debug)
++            self.route_scenario = RouteScenario(world=self.world, config=config, debug_mode=args.debug,
++                                                background_traffic=bool(args.background_traffic),
++                                                route_scenarios=bool(args.route_scenarios),
++                                                ego_blueprint=args.ego_blueprint)
+             self.statistics_manager.set_scenario(self.route_scenario)
+ 
+         except Exception:
+@@ -300,9 +306,11 @@ class LeaderboardEvaluator(object):
+                 self.sensors = self.agent_instance.sensors()
+                 track = self.agent_instance.track
+ 
+-                validate_sensor_configuration(self.sensors, track, args.track)
++                # data-collection agents carry ground-truth sensors the challenge rules forbid
++                if getattr(self.agent_instance, 'validate_sensors', True):
++                    validate_sensor_configuration(self.sensors, track, args.track)
+ 
+-                self.sensor_icons = [sensors_to_icons[sensor['type']] for sensor in self.sensors]
++                self.sensor_icons = [sensors_to_icons.get(sensor['type'], sensor['type']) for sensor in self.sensors]
+                 self.statistics_manager.save_sensors(self.sensor_icons)
+                 self.statistics_manager.write_statistics()
+ 
+@@ -339,6 +347,11 @@ class LeaderboardEvaluator(object):
+             if args.record:
+                 self.client.start_recorder("{}/{}_rep{}.log".format(args.record, config.name, config.repetition_index))
+             self.manager.load_scenario(self.route_scenario, self.agent_instance, config.index, config.repetition_index)
++
++            # Pass scenario reference to agent for infraction tracking (if supported)
++            if hasattr(self.agent_instance, 'set_scenario'):
++                self.agent_instance.set_scenario(self.route_scenario)
++
+             self.manager.run_scenario()
+ 
+         except AgentError:
+@@ -435,6 +448,12 @@ def main():
+                         help='Run with debug output', default=0)
+     parser.add_argument('--record', type=str, default='',
+                         help='Use CARLA recording feature to create a recording of the scenario')
++    parser.add_argument('--background-traffic', default=1, type=int,
++                        help='Spawn the Traffic Manager background traffic (0: the agent brings its own traffic)')
++    parser.add_argument('--route-scenarios', default=1, type=int,
++                        help='Build the scenarios of the route file (0: drive the route without them)')
++    parser.add_argument('--ego-blueprint', default='vehicle.lincoln.mkz',
++                        help='Blueprint of the ego vehicle')
+     parser.add_argument('--timeout', default=300.0, type=float,
+                         help='Set the CARLA client timeout value in seconds')
+ 
+@@ -465,7 +484,17 @@ def main():
+ 
+     statistics_manager = StatisticsManager(arguments.checkpoint, arguments.debug_checkpoint)
+     leaderboard_evaluator = LeaderboardEvaluator(arguments, statistics_manager)
+-    crashed = leaderboard_evaluator.run(arguments)
++    try:
++        crashed = leaderboard_evaluator.run(arguments)
++    except BaseException:
++        # An exception escaping run() (e.g. the watchdog's SIGINT firing while
++        # a simulator time-out is being handled) skips stop_scenario(), which
++        # leaves the non-daemon watchdog threads alive; normal interpreter
++        # shutdown would then wait on them forever. Exit hard instead.
++        traceback.print_exc()
++        sys.stdout.flush()
++        sys.stderr.flush()
++        os._exit(1)
+ 
+     del leaderboard_evaluator
+ 
+diff --git a/leaderboard/scenarios/route_scenario.py b/leaderboard/scenarios/route_scenario.py
+index c5e7517..adbbb4e 100644
+--- a/leaderboard/scenarios/route_scenario.py
++++ b/leaderboard/scenarios/route_scenario.py
+@@ -60,10 +60,13 @@ class RouteScenario(BasicScenario):
+     INIT_THRESHOLD = 500 # Runtime initialization trigger distance to ego (m)
+     PARKED_VEHICLES_INIT_THRESHOLD = INIT_THRESHOLD - 50 # Runtime initialization trigger distance to parked vehicles (m)
+ 
+-    def __init__(self, world, config, debug_mode=0, criteria_enable=True):
++    def __init__(self, world, config, debug_mode=0, criteria_enable=True, background_traffic=True,
++                 route_scenarios=True, ego_blueprint='vehicle.lincoln.mkz'):
+         """
+         Setup all relevant parameters and create scenarios along route
+         """
++        self.background_traffic = background_traffic
++        self.ego_blueprint = ego_blueprint
+         self.client = CarlaDataProvider.get_client()
+         self.config = config
+         self.route = self._get_route(config)
+@@ -82,7 +85,7 @@ class RouteScenario(BasicScenario):
+         self.occupied_parking_locations = []
+         self.available_parking_locations = []
+ 
+-        scenario_configurations = self._filter_scenarios(config.scenario_configs)
++        scenario_configurations = self._filter_scenarios(config.scenario_configs) if route_scenarios else []
+         self.scenario_configurations = scenario_configurations
+         self.missing_scenario_configurations = scenario_configurations.copy()
+ 
+@@ -146,7 +149,7 @@ class RouteScenario(BasicScenario):
+         elevate_transform = self.route[0][0]
+         elevate_transform.location.z += 0.5
+ 
+-        ego_vehicle = CarlaDataProvider.request_new_actor('vehicle.lincoln.mkz_2020',
++        ego_vehicle = CarlaDataProvider.request_new_actor(self.ego_blueprint,
+                                                           elevate_transform,
+                                                           rolename='hero')
+         if not ego_vehicle:
+@@ -184,7 +187,7 @@ class RouteScenario(BasicScenario):
+             occupied_parking_locations.extend(scenario.get_parking_slots())
+ 
+         available_parking_locations = []
+-        map_name = self.map.name.split('/')[-1]
++        map_name = self.map.name.split('/')[-1].removesuffix('_Opt')
+         available_parking_locations = getattr(parked_vehicles, map_name, [])
+ 
+         # Exclude parking slots that are too far from the route
+@@ -400,8 +403,9 @@ class RouteScenario(BasicScenario):
+         # register var
+         self.scenario_triggerer = scenario_triggerer
+ 
+-        # Add the Background Activity
+-        behavior.add_child(BackgroundBehavior(self.ego_vehicles[0], self.route, name="BackgroundActivity"))
++        # Add the Background Activity (data collection brings its own traffic)
++        if self.background_traffic:
++            behavior.add_child(BackgroundBehavior(self.ego_vehicles[0], self.route, name="BackgroundActivity"))
+ 
+         behavior.add_children(scenario_behaviors)
+         return behavior
+diff --git a/leaderboard/utils/route_parser.py b/leaderboard/utils/route_parser.py
+index c738d23..693a119 100644
+--- a/leaderboard/utils/route_parser.py
++++ b/leaderboard/utils/route_parser.py
+@@ -129,7 +129,7 @@ class RouteParser(object):
+                 scenario_config.name = scenario.attrib.get('name')
+                 scenario_config.type = scenario.attrib.get('type')
+ 
+-                for elem in scenario.getchildren():
++                for elem in list(scenario):
+                     if elem.tag == 'trigger_point':
+                         scenario_config.trigger_points.append(convert_elem_to_transform(elem))
+                     elif elem.tag == 'other_actor':

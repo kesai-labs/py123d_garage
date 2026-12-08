@@ -1,0 +1,84 @@
+diff --git a/OdysseyBenchmark/odyssey_runtime/launch.py b/OdysseyBenchmark/odyssey_runtime/launch.py
+index c1ad4e7..144c9f7 100644
+--- a/OdysseyBenchmark/odyssey_runtime/launch.py
++++ b/OdysseyBenchmark/odyssey_runtime/launch.py
+@@ -30,7 +30,7 @@ SCORER = 'odyssey_benchmark.scorer'
+ USER_ENV = frozenset('ODYSSEY_' + name for name in (
+     'ROOT', 'RUNTIME_ROOT', 'SIM_PY', 'FIXER_PY', 'FIXER_ROOT', 'FIXER_EMPTY_CACHE', 'ZOO_ROOT',
+     'MODELS_ROOT', 'SCENES_ROOT', 'MAP_SLOTS', 'PLANNER_PY', 'PLAN_WAIT_TIMEOUT_S', 'FIXER_START_TIMEOUT_S',
+-    'SAVE_PRE_RESTORE', 'RENDER_EVERY', 'RENDER_MIN_SIZE'))
++    'SAVE_PRE_RESTORE', 'RENDER_EVERY', 'RENDER_MIN_SIZE', 'FIXER_POOL'))
+ #: ODYSSEY_* variables this launcher sets for every run (a value in the shell is replaced).
+ LAUNCHER_ENV = frozenset('ODYSSEY_' + name for name in (
+     'ROOT', 'ZOO_ROOT', 'RUNTIME_PROFILE', 'RUNTIME_OUTPUT', 'PLANNER', 'PLANNER_PY', 'PLANNER_REPO',
+diff --git a/OdysseyRenderer/odyssey_renderer/omnire/restorer_client.py b/OdysseyRenderer/odyssey_renderer/omnire/restorer_client.py
+index b3995be..c2669d3 100644
+--- a/OdysseyRenderer/odyssey_renderer/omnire/restorer_client.py
++++ b/OdysseyRenderer/odyssey_renderer/omnire/restorer_client.py
+@@ -310,11 +310,66 @@ class FixerSidecar:
+             proc.wait()
+ 
+ 
++_POOL_LOCK = None
++
++
++def _pool_restorer(preset, pool):
++    """An HttpRestorer on an idle Fixer service of this run's GPU from the pool directory.
++
++    The pool holds <gpu>_<slot>.lock and <gpu>_<slot>.url ("<url> <pid>") per fixer_server.py
++    that keeps the model loaded across runs. The lock stays held for the life of this process; the service's
++    /health must report the preset's checkpoint, as a sidecar's must."""
++    global _POOL_LOCK
++    import fcntl
++    import glob
++
++    gpu = _required("ODYSSEY_FIXER_GPU", _env("ODYSSEY_FIXER_GPU", None))
++    locks = sorted(glob.glob(os.path.join(pool, "%s_*.lock" % gpu)))
++    if not locks:
++        raise RuntimeError("no Fixer service for GPU %s in %s" % (gpu, pool))
++    _, expected = _preset_paths(preset)
++    deadline = time.time() + float(_env("ODYSSEY_FIXER_START_TIMEOUT_S", "900"))
++    while time.time() < deadline:
++        for path in locks:
++            lock = open(path, "w")
++            try:
++                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
++            except OSError:
++                lock.close()
++                continue
++            _POOL_LOCK = lock
++            with open(path[:-len(".lock")] + ".url") as f:
++                url, pid = f.read().split()
++            client = HttpRestorer(preset, url)
++            health = {}
++            while time.time() < deadline:
++                try:
++                    health = client.health()
++                except OSError:
++                    health = {}
++                if health.get("ready"):
++                    break
++                time.sleep(1)
++            if str(health.get("pid")) != pid:
++                raise RuntimeError("%s answers for pid %r, not the pool's service %s"
++                                   % (url, health.get("pid"), pid))
++            if os.path.realpath(health.get("checkpoint") or "") != expected:
++                raise RuntimeError("restorer=%s expects checkpoint %s, the pool's service reports %r"
++                                   % (preset, expected, health))
++            client.adopt_health(health)
++            return client
++        time.sleep(1)
++    raise RuntimeError("no idle Fixer service for GPU %s in %s" % (gpu, pool))
++
++
+ def _install_fixer(preset):
+     from odyssey_renderer.mtgs import restorer_hook
+ 
+     if restorer_hook.get_restorer() is not None:
+         return restorer_hook.get_restorer()
++    if os.environ.get('ODYSSEY_RUNTIME_PROFILE') and os.environ.get('ODYSSEY_FIXER_POOL'):
++        client = restorer_hook.install(_pool_restorer(preset, os.environ['ODYSSEY_FIXER_POOL']))
++        return client
+     if os.environ.get('ODYSSEY_RUNTIME_PROFILE'):
+         from odyssey_runtime.profile import ModelProfile
+         from odyssey_runtime.restorer import SharedRestorer

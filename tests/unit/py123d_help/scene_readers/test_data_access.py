@@ -322,6 +322,16 @@ class _LidarStreamScene:
     def log_name(self) -> str:
         return "test-log"
 
+    def get_modality_metadata(self, modality_type: object, modality_id: object = None) -> None:
+        """No front camera frame: the scene is anchored at its sync row."""
+        return
+
+    def get_ego_state_se3_at_iteration(self, iteration: int) -> EgoStateSE3:
+        """The sync row's ego state, at the anchor sweep's time."""
+        del iteration
+        pose = self._poses.get(self._anchor_timestamp_us, PoseSE2(0.0, 0.0, 0.0))
+        return _ego_state_at_pose(self._anchor_timestamp_us, pose)
+
     def get_lidar_at_iteration(self, iteration: int, lidar_id: LidarID) -> SimpleNamespace | None:
         return self.get_lidar_at_timestamp(self._anchor_timestamp_us, lidar_id, criteria="nearest")
 

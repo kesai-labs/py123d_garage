@@ -1,0 +1,169 @@
+Reruns a rollout whose renderer call fails at the gRPC level, as AlpaSim already does for a failed batch_render_rgb:
+get_available_cameras, get_available_ego_masks, render_aggregated and render_rgb now raise
+RetryableRendererInfrastructureError on an AioRpcError (after their UNAVAILABLE retries), so the scheduler reruns the
+rollout once on a fresh session instead of scoring it 0. Seen on NuRec: a renderer still loading scenes 3-6 min into a
+job misses the 2.5 s retry window for 3 concurrent rollouts at once (up to 21 of 441 rollouts per eval), NRE's ego-hood
+overlay on the wrong device, a failed scene model load. setup_alpasim.sh applies it.
+
+diff --git a/src/runtime/alpasim_runtime/services/sensorsim_service.py b/src/runtime/alpasim_runtime/services/sensorsim_service.py
+index 4a3846f..269299f 100644
+--- a/src/runtime/alpasim_runtime/services/sensorsim_service.py
++++ b/src/runtime/alpasim_runtime/services/sensorsim_service.py
+@@ -7,7 +7,9 @@ from __future__ import annotations
+ 
+ import logging
+ from asyncio import Lock
+-from typing import Any, Dict, Type
++from typing import Any, Callable, Dict, Type
++
++import grpc
+ 
+ from alpasim_grpc.v0.common_pb2 import Empty
+ from alpasim_grpc.v0.logging_pb2 import LogEntry
+@@ -47,6 +49,31 @@ class RetryableRendererInfrastructureError(RuntimeError):
+     """Renderer-side infrastructure failure that may succeed on a fresh rollout."""
+ 
+ 
++async def _renderer_rpc(
++    method_name: str, stub_call: Callable[..., Any], request: Any
++) -> Any:
++    """
++    Run a sensorsim RPC, raising RetryableRendererInfrastructureError on a gRPC failure.
++
++    Such a failure, after the UNAVAILABLE retries, is the renderer's and may pass on a
++    fresh rollout: a renderer still loading a scene while a job's first rollouts
++    start, a failed scene model load, an ego-hood overlay on the wrong device. The
++    scheduler then reruns the rollout, as for batch_render_rgb.
++    """
++    try:
++        return await profiled_rpc_call(
++            method_name,
++            "sensorsim",
++            stub_call,
++            request,
++            unavailable_retry_delays_s=SENSORSIM_UNAVAILABLE_RETRY_DELAYS_S,
++        )
++    except grpc.aio.AioRpcError as exc:
++        raise RetryableRendererInfrastructureError(
++            f"{method_name} failed with {exc.code().name}: {exc.details()}"
++        ) from exc
++
++
+ class SensorsimService(ServiceBase[SensorsimServiceStub]):
+     """
+     Sensorsim service implementation that handles both real and skip modes.
+@@ -141,12 +168,8 @@ class SensorsimService(ServiceBase[SensorsimServiceStub]):
+                 )
+ 
+                 logger.info(f"Requesting available cameras for {scene_id=}")
+-                response: AvailableCamerasReturn = await profiled_rpc_call(
+-                    "get_available_cameras",
+-                    "sensorsim",
+-                    self.stub.get_available_cameras,
+-                    request,
+-                    unavailable_retry_delays_s=SENSORSIM_UNAVAILABLE_RETRY_DELAYS_S,
++                response: AvailableCamerasReturn = await _renderer_rpc(
++                    "get_available_cameras", self.stub.get_available_cameras, request
+                 )
+ 
+                 await session_info.broadcaster.broadcast(
+@@ -182,12 +205,8 @@ class SensorsimService(ServiceBase[SensorsimServiceStub]):
+                 LogEntry(available_ego_masks_request=request)
+             )
+ 
+-            self._available_ego_masks = await profiled_rpc_call(
+-                "get_available_ego_masks",
+-                "sensorsim",
+-                self.stub.get_available_ego_masks,
+-                request,
+-                unavailable_retry_delays_s=SENSORSIM_UNAVAILABLE_RETRY_DELAYS_S,
++            self._available_ego_masks = await _renderer_rpc(
++                "get_available_ego_masks", self.stub.get_available_ego_masks, request
+             )
+ 
+             await session_info.broadcaster.broadcast(
+@@ -514,12 +533,8 @@ class SensorsimService(ServiceBase[SensorsimServiceStub]):
+             LogEntry(aggregated_render_request=request)
+         )
+ 
+-        response: AggregatedRenderReturn = await profiled_rpc_call(
+-            "render_aggregated",
+-            "sensorsim",
+-            self.stub.render_aggregated,
+-            request,
+-            unavailable_retry_delays_s=SENSORSIM_UNAVAILABLE_RETRY_DELAYS_S,
++        response: AggregatedRenderReturn = await _renderer_rpc(
++            "render_aggregated", self.stub.render_aggregated, request
+         )
+ 
+         if len(response.rgb_returns) != len(camera_triggers):
+@@ -593,12 +608,8 @@ class SensorsimService(ServiceBase[SensorsimServiceStub]):
+ 
+         await session_info.broadcaster.broadcast(LogEntry(render_request=request))
+ 
+-        response: RGBRenderReturn = await profiled_rpc_call(
+-            "render_rgb",
+-            "sensorsim",
+-            self.stub.render_rgb,
+-            request,
+-            unavailable_retry_delays_s=SENSORSIM_UNAVAILABLE_RETRY_DELAYS_S,
++        response: RGBRenderReturn = await _renderer_rpc(
++            "render_rgb", self.stub.render_rgb, request
+         )
+ 
+         self._validate_rgb_metadata_matches_trigger(
+diff --git a/src/runtime/tests/services/test_sensorsim_service.py b/src/runtime/tests/services/test_sensorsim_service.py
+index c8a0ff2..7b94001 100644
+--- a/src/runtime/tests/services/test_sensorsim_service.py
++++ b/src/runtime/tests/services/test_sensorsim_service.py
+@@ -8,6 +8,7 @@ from __future__ import annotations
+ from types import SimpleNamespace
+ from unittest.mock import AsyncMock, MagicMock
+ 
++import grpc
+ import pytest
+ from alpasim_grpc.v0.sensorsim_pb2 import (
+     AvailableEgoMasksReturn,
+@@ -101,6 +102,42 @@ async def test_batch_render_marks_rpc_failure_retryable(monkeypatch):
+         )
+ 
+ 
++
++class _RendererRpcError(grpc.aio.AioRpcError):
++    """An AioRpcError as the renderer's gRPC server returns it."""
++
++    def __init__(self, code: grpc.StatusCode, details: str) -> None:
++        super().__init__(code, grpc.aio.Metadata(), grpc.aio.Metadata(), details)
++
++
++@pytest.mark.asyncio
++@pytest.mark.parametrize(
++    ("code", "details"),
++    [
++        (grpc.StatusCode.UNAVAILABLE, "connection attempt timed out before SETTINGS"),
++        (grpc.StatusCode.UNKNOWN, "Expected all tensors to be on the same device"),
++    ],
++)
++async def test_unbatched_renderer_rpc_failure_is_retryable(monkeypatch, code, details):
++    svc = SensorsimService("addr:0", skip=False, camera_catalog=MagicMock())
++    svc.session_info = SessionInfo(
++        uuid="session-1",
++        broadcaster=SimpleNamespace(broadcast=AsyncMock()),
++    )
++    svc.stub = SimpleNamespace(get_available_cameras=object())
++
++    async def _raise_rpc_failure(*args, **kwargs):
++        del args, kwargs
++        raise _RendererRpcError(code, details)
++
++    monkeypatch.setattr(
++        "alpasim_runtime.services.sensorsim_service.profiled_rpc_call",
++        _raise_rpc_failure,
++    )
++
++    with pytest.raises(RetryableRendererInfrastructureError, match=details):
++        await svc.get_available_cameras("scene")
++
+ def test_batch_return_raises_on_unknown_camera():
+     items = [_item("cam_a"), _item("cam_UNEXPECTED")]
+ 

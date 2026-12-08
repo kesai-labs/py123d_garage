@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" width="1200" height="600">
+  <defs>
+    <marker id="mg" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible">
+      <path d="M0 0 L4 2 L0 4 Z" fill="#8A8A86" />
+    </marker>
+    <marker id="my" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible">
+      <path d="M0 0 L4 2 L0 4 Z" fill="#FDB927" />
+    </marker>
+    <marker id="mo" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible">
+      <path d="M0 0 L4 2 L0 4 Z" fill="#F0560F" />
+    </marker>
+    <marker id="mc" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible">
+      <path d="M0 0 L4 2 L0 4 Z" fill="#F3E9D2" />
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="1200" height="600" rx="24" fill="#0B0B0A" />
+  <path d="M198,62 V48 Q198,34 212,34 L988,34 Q1002,34 1002,48 V56" fill="none" stroke="#F3E9D2" stroke-width="3" stroke-linecap="round" stroke-dasharray="10 8" marker-end="url(#mc)" />
+  <text x="600.0" y="24.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="400" fill="#A8A396" text-anchor="middle">read by</text>
+  <rect x="49.0" y="65.0" width="298.0" height="224.0" rx="18" fill="#15130C" stroke="#F3E9D2" stroke-width="1.5" />
+  <path d="M123,65 V289 M198,65 V289 M273,65 V289 M49,139 H347 M49,214 H347" fill="none" stroke="#211D12" stroke-width="1.5" stroke-linecap="round" />
+  <path d="M166,286 C166,204 180,144 228,84" fill="none" stroke="#3A3524" stroke-width="4" stroke-linecap="round" />
+  <path d="M230,286 C230,204 244,144 292,84" fill="none" stroke="#3A3524" stroke-width="4" stroke-linecap="round" />
+  <circle cx="260" cy="102" r="14" fill="none" stroke="#F0560F" stroke-width="2.5" opacity="0.5" />
+  <circle cx="260" cy="102" r="7" fill="#F0560F" />
+  <path d="M198,260 C198,194 210,148 260,102" fill="none" stroke="#F3E9D2" stroke-width="6" stroke-linecap="round" opacity="1" />
+  <rect x="188" y="252" width="20" height="30" rx="5" fill="#F3E9D2" />
+  <rect x="451.0" y="65.0" width="298.0" height="224.0" rx="18" fill="#15130C" stroke="#FDB927" stroke-width="1.5" />
+  <path d="M525,65 V289 M600,65 V289 M675,65 V289 M451,139 H749 M451,214 H749" fill="none" stroke="#211D12" stroke-width="1.5" stroke-linecap="round" />
+  <path d="M568,286 C568,204 582,144 630,84" fill="none" stroke="#3A3524" stroke-width="4" stroke-linecap="round" />
+  <path d="M632,286 C632,204 646,144 694,84" fill="none" stroke="#3A3524" stroke-width="4" stroke-linecap="round" />
+  <circle cx="662" cy="102" r="14" fill="none" stroke="#F0560F" stroke-width="2.5" opacity="0.5" />
+  <circle cx="662" cy="102" r="7" fill="#F0560F" />
+  <path d="M600,260 C600,194 612,148 662,102" fill="none" stroke="#F3E9D2" stroke-width="4" stroke-linecap="round" opacity="0.3" />
+  <circle cx="600.4" cy="240" r="7" fill="#FDB927" opacity="1" />
+  <circle cx="601.4" cy="224" r="7" fill="#FDB927" opacity="1" />
+  <circle cx="603.6" cy="205" r="7" fill="#FDB927" opacity="1" />
+  <circle cx="608.6" cy="182" r="7" fill="#FDB927" opacity="1" />
+  <circle cx="618" cy="156" r="7" fill="#FDB927" opacity="1" />
+  <circle cx="634" cy="128" r="7" fill="#FDB927" opacity="1" />
+  <rect x="590" y="252" width="20" height="30" rx="5" fill="#F3E9D2" />
+  <rect x="853.0" y="65.0" width="298.0" height="224.0" rx="18" fill="#15130C" stroke="#F0560F" stroke-width="1.5" />
+  <path d="M927,65 V289 M1002,65 V289 M1077,65 V289 M853,139 H1151 M853,214 H1151" fill="none" stroke="#211D12" stroke-width="1.5" stroke-linecap="round" />
+  <path d="M970,286 C970,204 984,144 1032,84" fill="none" stroke="#3A3524" stroke-width="4" stroke-linecap="round" />
+  <path d="M1034,286 C1034,204 1048,144 1096,84" fill="none" stroke="#3A3524" stroke-width="4" stroke-linecap="round" />
+  <circle cx="1064" cy="102" r="14" fill="none" stroke="#F0560F" stroke-width="2.5" opacity="0.5" />
+  <circle cx="1064" cy="102" r="7" fill="#F0560F" />
+  <path d="M1002,260 C1002,194 1014,148 1064,102" fill="none" stroke="#F3E9D2" stroke-width="4" stroke-linecap="round" opacity="0.3" />
+  <circle cx="1002.4" cy="240" r="7" fill="#FDB927" opacity="0.4" />
+  <circle cx="1003.4" cy="224" r="7" fill="#FDB927" opacity="0.4" />
+  <circle cx="1005.6" cy="205" r="7" fill="#FDB927" opacity="0.4" />
+  <circle cx="1010.6" cy="182" r="7" fill="#FDB927" opacity="0.4" />
+  <circle cx="1020" cy="156" r="7" fill="#FDB927" opacity="0.4" />
+  <circle cx="1036" cy="128" r="7" fill="#FDB927" opacity="0.4" />
+  <path d="M1002,248 C1002,234 1003,224 1004,214" fill="none" stroke="#F0560F" stroke-width="6" stroke-linecap="round" marker-end="url(#mo)" />
+  <circle cx="916" cy="232" r="26" fill="none" stroke="#F0560F" stroke-width="5" />
+  <path d="M890,232 H942 M916,232 V258" stroke="#F0560F" stroke-width="5" stroke-linecap="round" />
+  <circle cx="916" cy="232" r="6" fill="#F0560F" />
+  <rect x="992" y="252" width="20" height="30" rx="5" fill="#F3E9D2" />
+  <text x="198.0" y="324.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="20" font-weight="700" fill="#F3E9D2" text-anchor="middle">Path</text>
+  <text x="600.0" y="324.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="20" font-weight="700" fill="#FDB927" text-anchor="middle">Waypoints</text>
+  <text x="1002.0" y="324.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="20" font-weight="700" fill="#FF7A3D" text-anchor="middle">Actions</text>
+  <path d="M364,177.0 L432,177.0" fill="none" stroke="#F3E9D2" stroke-width="3" stroke-linecap="round" marker-end="url(#mc)" />
+  <text x="399.0" y="163.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="400" fill="#A8A396" text-anchor="middle">read by</text>
+  <path d="M766,177.0 L834,177.0" fill="none" stroke="#FDB927" stroke-width="3" stroke-linecap="round" marker-end="url(#my)" />
+  <text x="801.0" y="163.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="400" fill="#A8A396" text-anchor="middle">read by</text>
+  <rect x="49.0" y="361.0" width="298.0" height="210.0" rx="18" fill="#14120B" stroke="#3A3524" stroke-width="1.5" />
+  <text x="70.0" y="394.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#F6F1E4" text-anchor="start">Path may read</text>
+  <circle cx="82" cy="432" r="11" fill="#C9A44A" />
+  <path d="M77,432 L80.5,436 L87,428" fill="none" stroke="#14120B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+  <text x="104.0" y="438.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="600" fill="#C9A44A" text-anchor="start">Scene</text>
+  <rect x="208" y="426" width="6" height="12" rx="1.5" fill="#C9A44A" />
+  <rect x="216" y="426" width="6" height="12" rx="1.5" fill="#C9A44A" />
+  <rect x="224" y="426" width="6" height="12" rx="1.5" fill="#C9A44A" />
+  <rect x="232" y="426" width="6" height="12" rx="1.5" fill="#C9A44A" />
+  <rect x="240" y="426" width="6" height="12" rx="1.5" fill="#C9A44A" />
+  <rect x="248" y="426" width="6" height="12" rx="1.5" fill="#C9A44A" />
+  <rect x="256" y="426" width="6" height="12" rx="1.5" fill="#C9A44A" />
+  <rect x="264" y="426" width="6" height="12" rx="1.5" fill="#C9A44A" />
+  <rect x="272" y="426" width="6" height="12" rx="1.5" fill="#C9A44A" />
+  <rect x="280" y="426" width="6" height="12" rx="1.5" fill="#C9A44A" />
+  <rect x="288" y="426" width="6" height="12" rx="1.5" fill="#C9A44A" />
+  <rect x="296" y="426" width="6" height="12" rx="1.5" fill="#C9A44A" />
+  <rect x="304" y="426" width="6" height="12" rx="1.5" fill="#C9A44A" />
+  <rect x="312" y="426" width="6" height="12" rx="1.5" fill="#C9A44A" />
+  <rect x="320" y="426" width="6" height="12" rx="1.5" fill="#C9A44A" />
+  <rect x="328" y="426" width="6" height="12" rx="1.5" fill="#C9A44A" />
+  <circle cx="82" cy="470" r="11" fill="#F3E9D2" />
+  <path d="M77,470 L80.5,474 L87,466" fill="none" stroke="#14120B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+  <text x="104.0" y="476.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="600" fill="#F3E9D2" text-anchor="start">Path</text>
+  <rect x="208" y="462" width="26" height="16" rx="4" fill="#F3E9D2" />
+  <rect x="240" y="462" width="26" height="16" rx="4" fill="#F3E9D2" />
+  <rect x="272" y="462" width="26" height="16" rx="4" fill="#F3E9D2" />
+  <rect x="304" y="462" width="26" height="16" rx="4" fill="#F3E9D2" />
+  <circle cx="82" cy="508" r="10" fill="none" stroke="#8A8A86" stroke-width="2" />
+  <path d="M78,504 L86,512 M86,504 L78,512" stroke="#8A8A86" stroke-width="2.5" stroke-linecap="round" />
+  <text x="104.0" y="514.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="600" fill="#8A8A86" text-anchor="start">Waypoints</text>
+  <text x="208.0" y="514.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="15" font-weight="400" fill="#8A8A86" text-anchor="start">masked</text>
+  <circle cx="82" cy="546" r="10" fill="none" stroke="#8A8A86" stroke-width="2" />
+  <path d="M78,542 L86,550 M86,542 L78,550" stroke="#8A8A86" stroke-width="2.5" stroke-linecap="round" />
+  <text x="104.0" y="552.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="600" fill="#8A8A86" text-anchor="start">Actions</text>
+  <text x="208.0" y="552.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="15" font-weight="400" fill="#8A8A86" text-anchor="start">masked</text>
+  <rect x="451.0" y="361.0" width="298.0" height="210.0" rx="18" fill="#14120B" stroke="#3A3524" stroke-width="1.5" />
+  <text x="472.0" y="394.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#F6F1E4" text-anchor="start">Waypoints may read</text>
+  <circle cx="484" cy="432" r="11" fill="#C9A44A" />
+  <path d="M479,432 L482.5,436 L489,428" fill="none" stroke="#14120B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+  <text x="506.0" y="438.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="600" fill="#C9A44A" text-anchor="start">Scene</text>
+  <rect x="610" y="426" width="6" height="12" rx="1.5" fill="#C9A44A" />
+  <rect x="618" y="426" width="6" height="12" rx="1.5" fill="#C9A44A" />
+  <rect x="626" y="426" width="6" height="12" rx="1.5" fill="#C9A44A" />
+  <rect x="634" y="426" width="6" height="12" rx="1.5" fill="#C9A44A" />
+  <rect x="642" y="426" width="6" height="12" rx="1.5" fill="#C9A44A" />
+  <rect x="650" y="426" width="6" height="12" rx="1.5" fill="#C9A44A" />
+  <rect x="658" y="426" width="6" height="12" rx="1.5" fill="#C9A44A" />
+  <rect x="666" y="426" width="6" height="12" rx="1.5" fill="#C9A44A" />
+  <rect x="674" y="426" width="6" height="12" rx="1.5" fill="#C9A44A" />
+  <rect x="682" y="426" width="6" height="12" rx="1.5" fill="#C9A44A" />
+  <rect x="690" y="426" width="6" height="12" rx="1.5" fill="#C9A44A" />
+  <rect x="698" y="426" width="6" height="12" rx="1.5" fill="#C9A44A" />
+  <rect x="706" y="426" width="6" height="12" rx="1.5" fill="#C9A44A" />
+  <rect x="714" y="426" width="6" height="12" rx="1.5" fill="#C9A44A" />
+  <rect x="722" y="426" width="6" height="12" rx="1.5" fill="#C9A44A" />
+  <rect x="730" y="426" width="6" height="12" rx="1.5" fill="#C9A44A" />
+  <circle cx="484" cy="470" r="11" fill="#F3E9D2" />
+  <path d="M479,470 L482.5,474 L489,466" fill="none" stroke="#14120B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+  <text x="506.0" y="476.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="600" fill="#F3E9D2" text-anchor="start">Path</text>
+  <rect x="610" y="462" width="26" height="16" rx="4" fill="#F3E9D2" />
+  <rect x="642" y="462" width="26" height="16" rx="4" fill="#F3E9D2" />
+  <rect x="674" y="462" width="26" height="16" rx="4" fill="#F3E9D2" />
+  <rect x="706" y="462" width="26" height="16" rx="4" fill="#F3E9D2" />
+  <circle cx="484" cy="508" r="11" fill="#FDB927" />
+  <path d="M479,508 L482.5,512 L489,504" fill="none" stroke="#14120B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+  <text x="506.0" y="514.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="600" fill="#FDB927" text-anchor="start">Waypoints</text>
+  <rect x="610" y="500" width="26" height="16" rx="4" fill="#FDB927" />
+  <rect x="642" y="500" width="26" height="16" rx="4" fill="#FDB927" />
+  <rect x="674" y="500" width="26" height="16" rx="4" fill="#FDB927" />
+  <rect x="706" y="500" width="26" height="16" rx="4" fill="#FDB927" />
+  <circle cx="484" cy="546" r="10" fill="none" stroke="#8A8A86" stroke-width="2" />
+  <path d="M480,542 L488,550 M488,542 L480,550" stroke="#8A8A86" stroke-width="2.5" stroke-linecap="round" />
+  <text x="506.0" y="552.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="600" fill="#8A8A86" text-anchor="start">Actions</text>
+  <text x="610.0" y="552.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="15" font-weight="400" fill="#8A8A86" text-anchor="start">masked</text>
+  <rect x="853.0" y="361.0" width="298.0" height="210.0" rx="18" fill="#14120B" stroke="#3A3524" stroke-width="1.5" />
+  <text x="874.0" y="394.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#F6F1E4" text-anchor="start">Actions may read</text>
+  <circle cx="886" cy="432" r="11" fill="#C9A44A" />
+  <path d="M881,432 L884.5,436 L891,428" fill="none" stroke="#14120B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+  <text x="908.0" y="438.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="600" fill="#C9A44A" text-anchor="start">Scene</text>
+  <rect x="1012" y="426" width="6" height="12" rx="1.5" fill="#C9A44A" />
+  <rect x="1020" y="426" width="6" height="12" rx="1.5" fill="#C9A44A" />
+  <rect x="1028" y="426" width="6" height="12" rx="1.5" fill="#C9A44A" />
+  <rect x="1036" y="426" width="6" height="12" rx="1.5" fill="#C9A44A" />
+  <rect x="1044" y="426" width="6" height="12" rx="1.5" fill="#C9A44A" />
+  <rect x="1052" y="426" width="6" height="12" rx="1.5" fill="#C9A44A" />
+  <rect x="1060" y="426" width="6" height="12" rx="1.5" fill="#C9A44A" />
+  <rect x="1068" y="426" width="6" height="12" rx="1.5" fill="#C9A44A" />
+  <rect x="1076" y="426" width="6" height="12" rx="1.5" fill="#C9A44A" />
+  <rect x="1084" y="426" width="6" height="12" rx="1.5" fill="#C9A44A" />
+  <rect x="1092" y="426" width="6" height="12" rx="1.5" fill="#C9A44A" />
+  <rect x="1100" y="426" width="6" height="12" rx="1.5" fill="#C9A44A" />
+  <rect x="1108" y="426" width="6" height="12" rx="1.5" fill="#C9A44A" />
+  <rect x="1116" y="426" width="6" height="12" rx="1.5" fill="#C9A44A" />
+  <rect x="1124" y="426" width="6" height="12" rx="1.5" fill="#C9A44A" />
+  <rect x="1132" y="426" width="6" height="12" rx="1.5" fill="#C9A44A" />
+  <circle cx="886" cy="470" r="11" fill="#F3E9D2" />
+  <path d="M881,470 L884.5,474 L891,466" fill="none" stroke="#14120B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+  <text x="908.0" y="476.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="600" fill="#F3E9D2" text-anchor="start">Path</text>
+  <rect x="1012" y="462" width="26" height="16" rx="4" fill="#F3E9D2" />
+  <rect x="1044" y="462" width="26" height="16" rx="4" fill="#F3E9D2" />
+  <rect x="1076" y="462" width="26" height="16" rx="4" fill="#F3E9D2" />
+  <rect x="1108" y="462" width="26" height="16" rx="4" fill="#F3E9D2" />
+  <circle cx="886" cy="508" r="11" fill="#FDB927" />
+  <path d="M881,508 L884.5,512 L891,504" fill="none" stroke="#14120B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+  <text x="908.0" y="514.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="600" fill="#FDB927" text-anchor="start">Waypoints</text>
+  <rect x="1012" y="500" width="26" height="16" rx="4" fill="#FDB927" />
+  <rect x="1044" y="500" width="26" height="16" rx="4" fill="#FDB927" />
+  <rect x="1076" y="500" width="26" height="16" rx="4" fill="#FDB927" />
+  <rect x="1108" y="500" width="26" height="16" rx="4" fill="#FDB927" />
+  <circle cx="886" cy="546" r="11" fill="#F0560F" />
+  <path d="M881,546 L884.5,550 L891,542" fill="none" stroke="#14120B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+  <text x="908.0" y="552.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="600" fill="#FF7A3D" text-anchor="start">Actions</text>
+  <rect x="1012" y="538" width="26" height="16" rx="4" fill="#F0560F" />
+  <rect x="1044" y="538" width="26" height="16" rx="4" fill="#F0560F" />
+  <rect x="1076" y="538" width="26" height="16" rx="4" fill="#F0560F" />
+  <rect x="1108" y="538" width="26" height="16" rx="4" fill="#F0560F" />
+</svg>

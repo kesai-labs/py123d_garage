@@ -17,16 +17,19 @@ from py123d_garage.api.abstract_offline_data_source_config import AbstractOfflin
 from py123d_garage.api.abstract_policy import AbstractPolicy, AnyPolicy
 from py123d_garage.api.abstract_policy_config import AbstractPolicyConfig
 from py123d_garage.common.config_help import build_from_string, load_evaluation_config
-from py123d_garage.config.presets.offline_data_sources.navsim import navtest
+from py123d_garage.config.presets.offline_data_sources.nuplan import nuplan_test
 from py123d_garage.config.presets.offline_data_sources.physical_ai_av import physical_ai_av_test
 from py123d_garage.config.schema.evaluation.open_loop_config import OpenLoopBenchmarkConfig
 
-# The open-loop guarantees (plan horizon, route) also satisfy navsim's, so one slice serves both protocols.
 SOURCE_BUILDERS: dict[
     str,
     Callable[[AbstractPolicyConfig, AbstractBenchmarkConfig], AbstractOfflineDataSourceConfig],
 ] = {
-    "navtest": navtest,
+    "nuplan_test": lambda policy_config, benchmark_config: nuplan_test(
+        policy_config,
+        benchmark_config,
+        timestamp_threshold_s=2.0,
+    ),
     "physical_ai_av": lambda policy_config, _benchmark_config: physical_ai_av_test(
         policy_config,
         cache_store="smoke",

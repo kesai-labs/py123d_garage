@@ -25,12 +25,3 @@ def test_nested_cross_key_interpolation_is_rejected() -> None:
             "train",
             args=["wandb_config.name=${wandb_config.project}"],
         )
-
-
-def test_env_resolver_is_allowed() -> None:
-    config = load_config(
-        TrainingConfig,
-        "train",
-        args=["training=py123d_garage.config.presets.training.latent_transfuser:pretrain"],
-    )
-    assert config.offline_data_sources[0].data_root == "/data/physical-ai-av/123D"

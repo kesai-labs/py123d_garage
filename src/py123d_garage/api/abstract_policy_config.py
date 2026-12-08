@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from omegaconf import MISSING
 from py123d.datatypes import CameraID, LidarID
 
-from py123d_garage.datatypes.numerics import NonNegativeInt, PositiveFloat, PositiveInt
+from py123d_garage.datatypes.numerics import NonNegativeFloat, NonNegativeInt, PositiveFloat, PositiveInt
 
 
 @dataclass
@@ -22,6 +22,13 @@ class AbstractPolicyConfig(abc.ABC):
     # Distances along the intended route at which the target points are placed.
     required_target_point_distances_m: list[PositiveFloat] = MISSING
 
+    # Training only: each target point slides along the route by up to this distance either way, uniform in 0.5 m
+    # steps, never past the route's end; 0 keeps the points at their distances.
+    target_point_longitudinal_noise_max_m: NonNegativeFloat = 0.0
+
+    # Training only: all target points of a sample slide by the same offset, so their spacing stays as set.
+    target_point_longitudinal_correlated_noise: bool = False
+
     @property
     @abc.abstractmethod
     def required_history_duration_us(self) -> NonNegativeInt:
@@ -30,6 +37,15 @@ class AbstractPolicyConfig(abc.ABC):
     @property
     def required_cameras(self) -> dict[str, list[CameraID]]:
         """Cameras the policy ingests, per dataset; empty = the policy reads no camera."""
+        return {}
+
+    @property
+    def required_camera_resolution(self) -> dict[str, tuple[PositiveInt, PositiveInt]]:
+        """
+        Smallest (width, height) of one camera image, per dataset, the policy reads without upsampling it.
+
+        Empty = every camera at its full resolution.
+        """
         return {}
 
     @property

@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 770 440" width="770" height="440">
+  <defs>
+    <marker id="mg" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible">
+      <path d="M0 0 L4 2 L0 4 Z" fill="#8A8A86" />
+    </marker>
+    <marker id="my" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible">
+      <path d="M0 0 L4 2 L0 4 Z" fill="#FDB927" />
+    </marker>
+    <marker id="mo" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible">
+      <path d="M0 0 L4 2 L0 4 Z" fill="#F0560F" />
+    </marker>
+    <marker id="mc" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible">
+      <path d="M0 0 L4 2 L0 4 Z" fill="#F3E9D2" />
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="770" height="440" rx="24" fill="#0B0B0A" />
+  <clipPath id="sc">
+    <rect x="41" y="33" width="688" height="318" rx="17" />
+  </clipPath>
+  <rect x="41" y="33" width="688" height="318" rx="17" fill="#15130C" />
+  <g clip-path="url(#sc)">
+    <path d="M155.0,32 V352 M270.0,32 V352 M385.0,32 V352 M500.0,32 V352 M615.0,32 V352 M40,112.0 H730 M40,192.0 H730 M40,272.0 H730" fill="none" stroke="#211D12" stroke-width="1.5" stroke-linecap="round" />
+    <rect x="40" y="97.0" width="690" height="198" fill="#2A271F" />
+    <path d="M40,97.0 H730 M40,295.0 H730" fill="none" stroke="#4A4430" stroke-width="2" stroke-linecap="round" />
+    <path d="M40,161.0 H730 M40,165.0 H730" fill="none" stroke="#4A4430" stroke-width="1.5" stroke-linecap="round" />
+    <path d="M40,229.0 H730" fill="none" stroke="#4A4430" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="12 12" />
+    <rect x="132.0" y="88.0" width="216" height="216" fill="none" stroke="#F3E9D2" stroke-width="1.5" stroke-dasharray="6 6" opacity="0.4" />
+    <g transform="translate(240.0,226.0) rotate(-7.0)">
+      <path d="M-81.0,-108.0 V108.0 M-108.0,-81.0 H108.0 M-54.0,-108.0 V108.0 M-108.0,-54.0 H108.0 M-27.0,-108.0 V108.0 M-108.0,-27.0 H108.0 M0.0,-108.0 V108.0 M-108.0,0.0 H108.0 M27.0,-108.0 V108.0 M-108.0,27.0 H108.0 M54.0,-108.0 V108.0 M-108.0,54.0 H108.0 M81.0,-108.0 V108.0 M-108.0,81.0 H108.0 " fill="none" stroke="#FDB927" stroke-width="1.2" opacity="0.3" />
+      <rect x="-108.0" y="-108.0" width="216" height="216" fill="none" stroke="#FDB927" stroke-width="2.5" />
+    </g>
+    <path d="M273.0,196.0 H660" fill="none" stroke="#F3E9D2" stroke-width="3" stroke-linecap="round" stroke-dasharray="10 9" />
+    <g transform="translate(465.0,262.0) rotate(0.0)">
+      <rect x="-27.0" y="-12.5" width="54" height="25" rx="5" fill="#6E6A5E" />
+      <rect x="10.0" y="-8.5" width="7" height="17" rx="2" fill="#0B0B0A" opacity="0.45" />
+    </g>
+    <path d="M476.0,210.3 V244.5" fill="none" stroke="#FF7A3D" stroke-width="2.5" stroke-linecap="round" />
+    <path d="M469.0,210.3 H483.0 M469.0,244.5 H483.0" fill="none" stroke="#FF7A3D" stroke-width="2.5" stroke-linecap="round" />
+    <text x="490.0" y="232.4" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#FF7A3D" text-anchor="start">gap</text>
+    <g transform="translate(695.0,196.0) rotate(0.0)">
+      <rect x="-27.0" y="-12.5" width="54" height="25" rx="5" fill="#6E6A5E" />
+      <rect x="10.0" y="-8.5" width="7" height="17" rx="2" fill="#0B0B0A" opacity="0.45" />
+    </g>
+    <g transform="translate(300.0,130.0) rotate(180.0)">
+      <rect x="-27.0" y="-12.5" width="54" height="25" rx="5" fill="#6E6A5E" />
+      <rect x="10.0" y="-8.5" width="7" height="17" rx="2" fill="#0B0B0A" opacity="0.45" />
+    </g>
+    <g transform="translate(600.0,130.0) rotate(180.0)">
+      <rect x="-27.0" y="-12.5" width="54" height="25" rx="5" fill="#6E6A5E" />
+      <rect x="10.0" y="-8.5" width="7" height="17" rx="2" fill="#0B0B0A" opacity="0.45" />
+    </g>
+    <g transform="translate(240.0,196.0) rotate(0.0)">
+      <rect x="-27.0" y="-12.5" width="54" height="25" rx="5" fill="#F3E9D2" />
+      <rect x="10.0" y="-8.5" width="7" height="17" rx="2" fill="#0B0B0A" opacity="0.45" />
+    </g>
+    <g transform="translate(240.0,226.0) rotate(-7.0)">
+      <rect x="-27.0" y="-12.5" width="54" height="25" rx="5" fill="none" stroke="#FDB927" stroke-width="2.5" />
+      <path d="M13.0,-7.5 V7.5" stroke="#FDB927" stroke-width="2" />
+    </g>
+    <circle cx="284.0" cy="220.6" r="6.5" fill="#FDB927" />
+    <circle cx="316.0" cy="216.5" r="6.5" fill="#FDB927" />
+    <circle cx="348.0" cy="212.5" r="6.5" fill="#FDB927" />
+    <circle cx="380.0" cy="208.5" r="6.5" fill="#FDB927" />
+    <circle cx="412.0" cy="204.9" r="6.5" fill="#FDB927" />
+    <circle cx="444.0" cy="201.8" r="6.5" fill="#FDB927" />
+    <circle cx="476.0" cy="199.3" r="6.5" fill="#FDB927" />
+    <circle cx="508.0" cy="197.5" r="6.5" fill="#FDB927" />
+    <circle cx="540.0" cy="196.5" r="6.5" fill="#FDB927" />
+    <circle cx="572.0" cy="196.1" r="6.5" fill="#FDB927" />
+    <circle cx="604.0" cy="196.0" r="6.5" fill="#FDB927" />
+    <circle cx="636.0" cy="196.0" r="6.5" fill="#FDB927" />
+    <path d="M281.0,196.0 V226.0 M275.0,196.0 H287.0 M275.0,226.0 H287.0" fill="none" stroke="#F6F1E4" stroke-width="2" stroke-linecap="round" />
+    <text x="283.0" y="252.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#F6F1E4" text-anchor="middle">shift</text>
+    <path d="M209.0,226.0 H96.0" fill="none" stroke="#F6F1E4" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="4 4" />
+    <path d="M209.2,229.8 L97.1,243.5" fill="none" stroke="#FDB927" stroke-width="2" stroke-linecap="round" />
+    <path d="M110.0,226.0 A130,130 0 0 0 111.0,241.8" fill="none" stroke="#F6F1E4" stroke-width="2.5" stroke-linecap="round" />
+    <text x="100.0" y="220.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#F6F1E4" text-anchor="end">yaw</text>
+  </g>
+  <rect x="41" y="33" width="688" height="318" rx="17" fill="none" stroke="#FDB927" stroke-width="1.5" />
+  <path d="M62,383 H96" fill="none" stroke="#F3E9D2" stroke-width="3" stroke-linecap="round" stroke-dasharray="8 7" />
+  <text x="108.0" y="388.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#F3E9D2" text-anchor="start">Logged drive</text>
+  <rect x="258" y="373" width="20" height="20" fill="none" stroke="#FDB927" stroke-width="2" />
+  <path d="M268,373 V393 M258,383 H278" stroke="#FDB927" stroke-width="1.2" opacity="0.5" />
+  <text x="290.0" y="388.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#FDB927" text-anchor="start">Moved ego and grid</text>
+  <circle cx="492" cy="383" r="5" fill="#FDB927" />
+  <circle cx="506" cy="383" r="5" fill="#FDB927" />
+  <circle cx="520" cy="383" r="5" fill="#FDB927" />
+  <text x="532.0" y="388.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#FDB927" text-anchor="start">Recovery plan</text>
+  <text x="62.0" y="414.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="400" fill="#A8A396" text-anchor="start">same images, labels in the moved frame</text>
+</svg>

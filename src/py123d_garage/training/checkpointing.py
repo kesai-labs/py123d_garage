@@ -39,6 +39,43 @@ def checkpoint_files(output_dir: Path, epoch: int, seeds: Sequence[int]) -> tupl
     )
 
 
+def averaged_model_files(output_dir: Path, epoch: int, seeds: Sequence[int], decay: float) -> list[Path]:
+    """
+    Name the files of one epoch's exponential-moving-average weights of one decay, pruned like the model files.
+
+    Args:
+        output_dir: the run's output directory
+        epoch: the epoch the files belong to
+        seeds: the run's seeds, one file each
+        decay: the average's decay per step, part of the name
+
+    Returns:
+        the per-seed files
+    """
+    return [output_dir / f"model_ema{decay:g}_{seed}_{epoch:04d}.pth" for seed in seeds]
+
+
+def save_averaged_models(
+    output_dir: Path,
+    epoch: int,
+    seeds: Sequence[int],
+    decay: float,
+    state_dicts: Sequence[dict[str, Tensor]],
+) -> None:
+    """
+    Write every seed's averaged weights of one decay, in the model files' prefix-free layout.
+
+    Args:
+        output_dir: the run's output directory
+        epoch: the epoch the weights belong to
+        seeds: the run's seeds
+        decay: the average's decay per step
+        state_dicts: per seed, its policy's state dict with the trained parameters replaced by their averages
+    """
+    for file, state_dict in zip(averaged_model_files(output_dir, epoch, seeds, decay), state_dicts, strict=True):
+        _save_whole(state_dict, file)
+
+
 def _save_whole(obj: object, file: Path) -> None:
     """
     Save through a temporary file in the same directory, so a crash mid-write leaves no truncated file under the name.
@@ -141,6 +178,7 @@ def merged_resume_checkpoint(output_dir: Path, seeds: Sequence[int], global_rank
 
     Raises:
         TimeoutError: If rank zero's merged file never appears.
+        FileNotFoundError: If the newest trainer state lacks a model or optimizer file.
     """
     state_files = sorted(output_dir.glob("trainer_state_*.pth"))
     if not state_files:
@@ -154,11 +192,9 @@ def merged_resume_checkpoint(output_dir: Path, seeds: Sequence[int], global_rank
     saved_seeds: list[int] = checkpoint.pop("seeds")
     assert saved_seeds == list(seeds), f"The checkpoint holds seeds {saved_seeds}, the run seeds {list(seeds)}"
     model_files, optimizer_file, _ = checkpoint_files(output_dir, epoch, seeds)
-    if not (all(model_file.is_file() for model_file in model_files) and optimizer_file.is_file()):
-        LOG.warning(
-            f"Incomplete checkpoint files for epoch {epoch}, starting fresh.",
-        )
-        return None
+    missing_files = [file for file in (*model_files, optimizer_file) if not file.is_file()]
+    if missing_files:
+        raise FileNotFoundError(f"Checkpoint of epoch {epoch} is incomplete: missing {[str(f) for f in missing_files]}")
 
     merged_file = output_dir / f".resume_merged_{epoch:04d}.pth"
     if global_rank != 0:

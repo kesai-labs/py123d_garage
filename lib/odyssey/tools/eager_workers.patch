@@ -1,0 +1,129 @@
+diff --git a/OdysseyBenchmark/odyssey_runtime/restorer.py b/OdysseyBenchmark/odyssey_runtime/restorer.py
+index 4ffdca7..705636a 100644
+--- a/OdysseyBenchmark/odyssey_runtime/restorer.py
++++ b/OdysseyBenchmark/odyssey_runtime/restorer.py
+@@ -85,8 +85,7 @@ class SharedRestorer:
+         self.identifier = preset
+         self.last_server_ms = None
+ 
+-    def restore_batch(self, images):
+-        batch = validate_batch(images)
++    def start(self):
+         if self.worker is None:
+             self.worker = SharedWorker(
+                 self.python,
+@@ -96,7 +95,13 @@ class SharedRestorer:
+                 self.log_path,
+                 env=self.env,
+                 timeout=float(os.environ.get("ODYSSEY_FIXER_START_TIMEOUT_S", "900")),
++                wait=False,
+             )
++
++    def restore_batch(self, images):
++        batch = validate_batch(images)
++        if self.worker is None or self.worker._ready is None:
++            self.start()
+             if self.worker.ready["checkpoint"] != str(Path(self.config["checkpoint"]).resolve()):
+                 self.close()
+                 raise RuntimeError("Fixer checkpoint identity mismatch")
+diff --git a/OdysseyBenchmark/odyssey_runtime/session.py b/OdysseyBenchmark/odyssey_runtime/session.py
+index a280dc1..48fe47b 100644
+--- a/OdysseyBenchmark/odyssey_runtime/session.py
++++ b/OdysseyBenchmark/odyssey_runtime/session.py
+@@ -67,6 +67,7 @@ class RuntimeSession:
+         self.previous_start = None
+         self.timings = (self.output / "timings.jsonl").open("a", buffering=1)
+         (self.output / "profile.json").write_text(json.dumps(profile.data, indent=2))
++        self._start_worker()
+ 
+     def encode_camera(self, step, name, image, path):
+         if self.image_step != step:
+@@ -115,6 +116,7 @@ class RuntimeSession:
+             self.output / "planner_worker.log",
+             env=env,
+             timeout=float(os.environ.get("ODYSSEY_PLAN_WAIT_TIMEOUT_S", "300")),
++            wait=False,
+         )
+ 
+     def observe(self, frame, step, sim_dt):
+diff --git a/OdysseyBenchmark/odyssey_runtime/transport.py b/OdysseyBenchmark/odyssey_runtime/transport.py
+index 831f6f9..39e9c69 100644
+--- a/OdysseyBenchmark/odyssey_runtime/transport.py
++++ b/OdysseyBenchmark/odyssey_runtime/transport.py
+@@ -53,7 +53,7 @@ def receive(sock, timeout=None):
+ 
+ class SharedWorker:
+     def __init__(
+-        self, python, factory, config, capacity, log_path, env=None, timeout=300
++        self, python, factory, config, capacity, log_path, env=None, timeout=300, wait=True
+     ):
+         if capacity <= 0 or timeout <= 0:
+             raise ValueError("positive capacity and timeout required")
+@@ -63,6 +63,8 @@ class SharedWorker:
+         self._closed = False
+         self.lock = threading.Lock()
+         self.proc = None
++        self._ready = None
++        self.log_path = Path(log_path)
+         self.file = tempfile.TemporaryFile(prefix="odyssey-runtime-", dir="/dev/shm")
+         self.file.truncate(self.capacity)
+         self.buffer = mmap.mmap(self.file.fileno(), self.capacity)
+@@ -95,20 +97,39 @@ class SharedWorker:
+                 )
+             child.close()
+             send(self.sock, config)
+-            ready = receive(self.sock, self.timeout)
+-            if not ready.get("ready"):
+-                raise RuntimeError(f"worker startup failed: {ready}; log={log_path}")
+-            self.ready = ready.get("metadata", {})
++            if wait:
++                self._await_ready()
+         except BaseException:
+             child.close()
+             self.close()
+             raise
+         atexit.register(self.close)
+ 
++    def _await_ready(self):
++        if self._ready is not None:
++            return self._ready
++        try:
++            ready = receive(self.sock, self.timeout)
++            if not ready.get("ready"):
++                raise RuntimeError(f"worker startup failed: {ready}; log={self.log_path}")
++        except BaseException:
++            self.close()
++            raise
++        self._ready = ready.get("metadata", {})
++        return self._ready
++
++    @property
++    def ready(self):
++        with self.lock:
++            if self._closed:
++                raise RuntimeError("worker is closed or failed")
++            return self._await_ready()
++
+     def request(self, message, payload=None):
+         with self.lock:
+             if self._closed:
+                 raise RuntimeError("worker is closed or failed")
++            self._await_ready()
+             n = 0 if payload is None else len(payload)
+             if n > self.capacity:
+                 raise ValueError("payload exceeds shared-memory capacity")
+diff --git a/OdysseyRenderer/odyssey_renderer/omnire/restorer_client.py b/OdysseyRenderer/odyssey_renderer/omnire/restorer_client.py
+index 053765f..b3995be 100644
+--- a/OdysseyRenderer/odyssey_renderer/omnire/restorer_client.py
++++ b/OdysseyRenderer/odyssey_renderer/omnire/restorer_client.py
+@@ -319,7 +319,9 @@ def _install_fixer(preset):
+         from odyssey_runtime.profile import ModelProfile
+         from odyssey_runtime.restorer import SharedRestorer
+         profile = ModelProfile.load(os.environ['ODYSSEY_RUNTIME_PROFILE'])
+-        client = restorer_hook.install(SharedRestorer(preset, profile.data.get('shared_capacity_mb', 64)))
++        restorer = SharedRestorer(preset, profile.data.get('shared_capacity_mb', 64))
++        restorer.start()
++        client = restorer_hook.install(restorer)
+         atexit.register(client.close)
+         return client
+     timeout = float(_env("ODYSSEY_FIXER_START_TIMEOUT_S", "900"))

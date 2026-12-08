@@ -1,15 +1,16 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright (c) 2026 KE:SAI
 
-"""The release recipe on the smoke datasets, as training=smoke_presets:<stage>_<dataset> presets for the ci jobs."""
+"""The recipe on the smoke datasets, as training=smoke_presets:<preset>_<dataset> presets for the ci jobs."""
 
 from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import replace
+from functools import partial
 
 from py123d_garage.api.abstract_offline_data_source_config import OfflineTrainingDataSourceConfig
-from py123d_garage.config.presets.training import latent_transfuser
+from py123d_garage.config.presets.training import bevformer, latent_transfuser
 from py123d_garage.config.schema.training.training_config import TrainingConfig
 
 _DATASETS: dict[str, tuple[str, ...]] = {
@@ -54,12 +55,10 @@ def _preset(stage: Callable[[], TrainingConfig], datasets: tuple[str, ...]) -> C
     return lambda: _on_datasets(stage, datasets)
 
 
-pretrain_nuplan = _preset(latent_transfuser.pretrain, _DATASETS["nuplan"])
-midtrain_nuplan = _preset(latent_transfuser.midtrain, _DATASETS["nuplan"])
-posttrain_nuplan = _preset(latent_transfuser.posttrain, _DATASETS["nuplan"])
-pretrain_physical_ai_av = _preset(latent_transfuser.pretrain, _DATASETS["physical_ai_av"])
-midtrain_physical_ai_av = _preset(latent_transfuser.midtrain, _DATASETS["physical_ai_av"])
-posttrain_physical_ai_av = _preset(latent_transfuser.posttrain, _DATASETS["physical_ai_av"])
-pretrain_mixture = _preset(latent_transfuser.pretrain, _DATASETS["mixture"])
-midtrain_mixture = _preset(latent_transfuser.midtrain, _DATASETS["mixture"])
-posttrain_mixture = _preset(latent_transfuser.posttrain, _DATASETS["mixture"])
+cache_nuplan = _preset(latent_transfuser.cache, _DATASETS["nuplan"])
+resnet34_nuplan = _preset(latent_transfuser.resnet34, _DATASETS["nuplan"])
+cache_physical_ai_av = _preset(latent_transfuser.cache, _DATASETS["physical_ai_av"])
+resnet34_physical_ai_av = _preset(latent_transfuser.resnet34, _DATASETS["physical_ai_av"])
+cache_mixture = _preset(latent_transfuser.cache, _DATASETS["mixture"])
+resnet34_mixture = _preset(latent_transfuser.resnet34, _DATASETS["mixture"])
+release_finetune_mixture = _preset(partial(bevformer.vit_s, kedec=False), _DATASETS["mixture"])

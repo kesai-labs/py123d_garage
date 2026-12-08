@@ -30,7 +30,7 @@ class AbstractOfflineDataSourceConfig:
     # Feature cache store of this source; None = no training cache.
     cache_root: str | None = None
 
-    # Time interval the source's logs record past ego states on.
+    # Time interval the source's logs record past ego states on, at most: logs may record them more often.
     served_ego_state_interval_us: PositiveInt = MISSING
 
     # Time interval the source's logs record camera frames on.

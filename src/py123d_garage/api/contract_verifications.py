@@ -190,14 +190,17 @@ def verify_offline_data_source_scenes_declared_intervals(
 
     Raises:
         ValueError: if a stream's measured period is off its declaration by
-            more than 20%.
+            more than 20%, or for ego states longer by more than 20%.
     """
     provider = f"the source at '{offline_data_source_config.data_root}'"
+    # Ego states are read by timestamp, so a log may record them more often than declared (PAI-AV: 100 Hz since
+    # py123d 0.8, 10 Hz before).
     _verify_stream_records_declared_interval(
         [t.time_us for t in scene_api.get_all_ego_state_se3_timestamps(include_history=True)],
         interval_us=offline_data_source_config.served_ego_state_interval_us,
         provider=provider,
         stream="ego states",
+        shorter_allowed=True,
     )
     for camera_id in scene_api.available_camera_ids:
         _verify_stream_records_declared_interval(
@@ -298,6 +301,7 @@ def _verify_stream_records_declared_interval(
     interval_us: PositiveInt,
     provider: str,
     stream: str,
+    shorter_allowed: bool = False,
 ) -> None:
     """
     Fails fast when recorded timestamps contradict a declared stream interval, and warns about dropped frames.
@@ -309,9 +313,12 @@ def _verify_stream_records_declared_interval(
         interval_us: the declared spacing to verify.
         provider: names the serving side in messages.
         stream: names the stream in messages, e.g. "camera PCAM_F0".
+        shorter_allowed: whether a stream recorded more often than declared passes; the declaration is then the
+            longest spacing.
 
     Raises:
-        ValueError: if the measured period is off the declared one by more than 20%.
+        ValueError: if the measured period is off the declared one by more than 20%; with shorter_allowed, only if
+            it is longer by more than 20%.
     """
     if len(timestamps_us) < _MIN_TIMESTAMPS:
         return
@@ -320,7 +327,8 @@ def _verify_stream_records_declared_interval(
     if len(deltas_us) < _MIN_TIMESTAMPS - 1:
         return
     period_us = float(np.percentile(deltas_us, 25))
-    if abs(period_us / interval_us - 1.0) > _PERIOD_TOLERANCE:
+    ratio = period_us / interval_us
+    if ratio > 1.0 + _PERIOD_TOLERANCE or (ratio < 1.0 - _PERIOD_TOLERANCE and not shorter_allowed):
         raise ValueError(
             f"{provider} declares {stream} every {interval_us} µs but a scene records them ~{period_us:.0f} µs apart.",
         )

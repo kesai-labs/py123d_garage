@@ -13,7 +13,6 @@ import numpy.typing as npt
 import torch
 from py123d.api import SceneAPI
 from py123d.api.scene.scene_filter import SceneFilter
-from py123d.datatypes.vehicle_state.ego_state import EgoStateSE3
 from torch import Tensor
 from typing_extensions import override
 
@@ -33,6 +32,7 @@ from py123d_garage.api.contract_verifications import (
 )
 from py123d_garage.cache.codec import TensorCodec
 from py123d_garage.datatypes.trajectory import TrajectorySE2
+from py123d_garage.py123d_help.scene_readers import anchor_ego_state_se3
 
 if TYPE_CHECKING:
     import lightning as L
@@ -175,6 +175,41 @@ class AbstractPolicy(
         """
         return frozenset()
 
+    def build_session_tensors(self, scene_api: SceneAPI, cached: dict[str, torch.Tensor]) -> dict[str, torch.Tensor]:
+        """
+        Builds the tensors session_cache_names declares for one scene, deterministically.
+
+        Filling the session cache ahead of a training runs this on every scene, so a policy whose session tensors need
+        only the ego states and the route overrides it and skips its sensor and label builders. This default builds the
+        whole sample and keeps the declared tensors.
+
+        Args:
+            scene_api: scene interface anchored at the current frame.
+            cached: tensors from the cache store (empty or complete) and the session cache (any subset), used as-is.
+
+        Returns:
+            the declared tensors by name; the ones the sample does not carry are left out.
+        """
+        navigation = (
+            NavigationConditioning(
+                target_points=cached["target_points"],
+                target_point_headings=cached["target_point_headings"],
+            )
+            if "target_points" in cached
+            # A point past the route's end is NaN, which the policy reads like a dropped point.
+            else NavigationConditioning.from_scene(
+                scene_api,
+                self.policy_config.required_target_point_distances_m,
+                nan_past_route_end=True,
+            )
+        )
+        built = (
+            self.build_features(scene_api, cached).as_dict()
+            | self.build_labels(scene_api, cached).as_dict()
+            | navigation.as_dict()
+        )
+        return {name: tensor for name in self.session_cache_names() if (tensor := built.get(name)) is not None}
+
     def cache_codecs(self) -> dict[str, TensorCodec]:
         """
         Cache codec of each cached tensor, used to compress and decompress the store.
@@ -230,7 +265,9 @@ class AbstractPolicy(
         """
         Per-epoch training hook, run before the epoch's first step.
 
-        State it changes must change in place: a recorded training step keeps reading the same tensors.
+        State it changes must change in place: a recorded training step keeps reading the same tensors. A hook may
+        also change which parameters require a gradient and which modules are in training mode, e.g. to freeze a part
+        of the model from an epoch on; the trainer then records its step again and stops updating the frozen parameters.
 
         Args:
             epoch: the epoch about to start.
@@ -331,8 +368,7 @@ class AbstractPolicy(
 
         trajectories: list[TrajectorySE2] = []
         for batch_index, scene_api in enumerate(scene_apis):
-            ego_state_se3: EgoStateSE3 | None = scene_api.get_ego_state_se3_at_iteration(0)
-            assert ego_state_se3 is not None, "Ego state should be available for trajectory computation!"
+            ego_state_se3 = anchor_ego_state_se3(scene_api)
             timestamps = cast(
                 "np.ndarray[tuple[int], np.dtype[np.signedinteger]]",
                 ego_state_se3.timestamp.time_us + offsets_us,
@@ -400,7 +436,8 @@ class AbstractPolicy(
                 self.policy_config,
                 scene_filter,
                 required_future_us=benchmark_config.scored_scene_future_duration_us if benchmark_config else None,
-                route_required=benchmark_config.scored_scene_needs_route if benchmark_config else True,
+                # Training serves the target points past the route's end as NaN, so it needs no route.
+                route_required=benchmark_config.scored_scene_needs_route if benchmark_config else False,
             )
 
     def augment_features(self, features: FeaturesT, augment_camera: CameraAugmentation) -> FeaturesT:

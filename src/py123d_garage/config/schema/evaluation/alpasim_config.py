@@ -14,7 +14,7 @@ from py123d_garage.datatypes.numerics import NonNegativeFloat, PositiveFloat, Po
 
 @dataclass
 class EgoVehicleConfig:
-    """Ego vehicle geometry served to the AlpaSim driver."""
+    """Ego vehicle geometry served to the AlpaSim driver when the sensor rig carries none."""
 
     # Vehicle name written into the ego metadata.
     vehicle_name: str = "alpasim"
@@ -38,7 +38,7 @@ class AlpasimBenchmarkConfig(AbstractBenchmarkConfig):
 
     # The policy under evaluation; evaluation_checkpoint_files select its weights.
     policy_config: EvaluationPolicyConfig = field(default_factory=EvaluationPolicyConfig)
-    # Ego geometry the driver builds its metadata from.
+    # Ego geometry the driver builds its metadata from when the sensor rig carries none.
     ego_vehicle_config: EgoVehicleConfig = field(default_factory=EgoVehicleConfig)
 
     # -- Atomic settings --

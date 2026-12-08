@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<routes>
+  <route id="0" town="Town10HD">
+    <weathers>
+      <weather route_percentage="0" cloudiness="15.0" precipitation="0.0" precipitation_deposits="0.0" wetness="0.0" wind_intensity="0.0" sun_azimuth_angle="45.0" sun_altitude_angle="60.0" fog_density="0.0" fog_distance="0.0" />
+    </weathers>
+    <waypoints>
+      <position x="78.30" y="131.50" z="0.0" />
+      <position x="47.37" y="134.12" z="0.0" />
+      <position x="15.38" y="133.93" z="0.0" />
+      <position x="-14.63" y="133.62" z="0.0" />
+      <position x="-46.63" y="133.42" z="0.0" />
+      <position x="-77.57" y="130.32" z="0.0" />
+      <position x="-99.34" y="109.51" z="0.0" />
+      <position x="-107.53" y="79.65" z="0.0" />
+      <position x="-107.28" y="47.75" z="0.0" />
+      <position x="-93.53" y="24.42" z="0.0" />
+      <position x="-63.53" y="24.51" z="0.0" />
+      <position x="-42.25" y="6.40" z="0.0" />
+      <position x="-41.79" y="-23.86" z="0.0" />
+      <position x="-39.73" y="-54.64" z="0.0" />
+      <position x="-12.08" y="-61.12" z="0.0" />
+      <position x="17.93" y="-60.90" z="0.0" />
+      <position x="49.93" y="-60.92" z="0.0" />
+      <position x="80.73" y="-57.63" z="0.0" />
+      <position x="100.86" y="-35.73" z="0.0" />
+      <position x="102.90" y="-4.57" z="0.0" />
+      <position x="102.69" y="25.43" z="0.0" />
+      <position x="102.47" y="57.43" z="0.0" />
+      <position x="102.27" y="87.43" z="0.0" />
+      <position x="94.88" y="117.04" z="0.0" />
+      <position x="70.47" y="133.76" z="0.0" />
+      <position x="38.79" y="134.07" z="0.0" />
+      <position x="6.81" y="133.78" z="0.0" />
+      <position x="-23.21" y="133.57" z="0.0" />
+      <position x="-53.21" y="133.38" z="0.0" />
+      <position x="-83.19" y="127.48" z="0.0" />
+      <position x="-102.11" y="103.71" z="0.0" />
+      <position x="-107.56" y="73.17" z="0.0" />
+      <position x="-107.20" y="41.17" z="0.0" />
+      <position x="-106.84" y="9.17" z="0.0" />
+      <position x="-106.48" y="-22.80" z="0.0" />
+      <position x="-95.38" y="-50.83" z="0.0" />
+      <position x="-83.01" y="-59.41" z="0.0" />
+    </waypoints>
+    <scenarios>
+    </scenarios>
+  </route>
+</routes>

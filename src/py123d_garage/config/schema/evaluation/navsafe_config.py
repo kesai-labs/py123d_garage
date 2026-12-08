@@ -9,7 +9,7 @@ from typing_extensions import override
 
 from py123d_garage.api.abstract_benchmark_config import AbstractBenchmarkConfig
 from py123d_garage.config.schema.policy.policy_config import EvaluationPolicyConfig
-from py123d_garage.datatypes.numerics import PositiveInt
+from py123d_garage.datatypes.numerics import PositiveFloat, PositiveInt
 
 
 @dataclass
@@ -28,6 +28,12 @@ class NavsafeBenchmarkConfig(AbstractBenchmarkConfig):
     def required_trajectory_horizon_us(self) -> PositiveInt:
         """NavSafe tracks a 4 s plan of 8 poses until the next replan."""
         return 4_000_000
+
+    @property
+    @override
+    def max_served_target_point_distance_m(self) -> PositiveFloat:
+        """The routes of lib/navsafe/tools/ego_routes.npz reach 150 m past a scenario's end, where its episode ends."""
+        return 150.0
 
     @property
     @override

@@ -1,0 +1,64 @@
+diff --git a/run_benchmark.py b/run_benchmark.py
+index 9207a5e..31eab46 100644
+--- a/run_benchmark.py
++++ b/run_benchmark.py
+@@ -117,7 +117,7 @@ NEED_MB = {"uniad": 16000, "vad": 16000}
+ DEFAULT_NEED_MB = 12000
+ #: Seconds a GPU is held after a launch, while the new episode loads and allocates: two workers
+ #: reading the same free memory would otherwise both start.
+-LOAD_HOLD_S = 45
++LOAD_HOLD_S = float(os.environ.get("HUGSIM_LOAD_HOLD_S", "45"))
+ GPU_LOCKS, GPU_LAST_START = {}, {}
+ 
+ 
+diff --git a/sim/hugsim_env/envs/hug_sim.py b/sim/hugsim_env/envs/hug_sim.py
+index b60e06f..6f17cb4 100644
+--- a/sim/hugsim_env/envs/hug_sim.py
++++ b/sim/hugsim_env/envs/hug_sim.py
+@@ -491,7 +491,13 @@ class HUGSimEnv(gymnasium.Env):
+     def _get_obs(self):
+         if self.obs_mode != 'rgb':
+             return {}
+-        return self.render_cameras(channels=self.obs_channels)
++        every = int(os.environ.get('HUGSIM_RENDER_EVERY', '1'))
++        step = int(round(self.timestamp / self.dt))
++        if every > 1 and step % every and getattr(self, '_last_obs', None) is not None:
++            return self._last_obs
++        cam_names = [name for name in os.environ.get('HUGSIM_RENDER_CAMERAS', '').split(',') if name] or None
++        self._last_obs = self.render_cameras(cam_names=cam_names, channels=self.obs_channels)
++        return self._last_obs
+ 
+     def render_cameras(self, cam_names=None, channels=OBS_CHANNELS):
+         """The Gaussian render of the cameras at the current pose: RGB, semantic and depth.
+@@ -607,6 +613,7 @@ class HUGSimEnv(gymnasium.Env):
+         self.vab = deepcopy(self.start_vab)
+         self.velo = deepcopy(self.start_velo)
+         self.timestamp = 0
++        self._last_obs = None
+ 
+         if self.planner is not None:
+             self.render_kwargs['planning'] = self.planner.plan_traj(self.timestamp, self.ego_state)
+diff --git a/sim/utils/sim_utils.py b/sim/utils/sim_utils.py
+index 063ac64..8c61dfb 100644
+--- a/sim/utils/sim_utils.py
++++ b/sim/utils/sim_utils.py
+@@ -1,3 +1,4 @@
++import os
+ import numpy as np
+ from scipy.spatial.transform import Rotation as SCR
+ import math
+@@ -25,6 +26,14 @@ def load_camera_cfg(cfg):
+         cam_intrin = cam['intrinsics']
+         cam_intrin['fovx'] = cam_intrin['fovx'] / 180.0 * np.pi
+         cam_intrin['fovy'] = cam_intrin['fovy'] / 180.0 * np.pi
++        min_size = os.environ.get('HUGSIM_RENDER_MIN_SIZE', '')
++        if min_size:
++            min_w, min_h = (int(v) for v in min_size.split('x'))
++            scale = min(1.0, max(min_w / cam_intrin['W'], min_h / cam_intrin['H']))
++            cam_intrin['W'] = int(math.ceil(cam_intrin['W'] * scale))
++            cam_intrin['H'] = int(math.ceil(cam_intrin['H'] * scale))
++            cam_intrin['cx'] = cam_intrin['cx'] * scale
++            cam_intrin['cy'] = cam_intrin['cy'] * scale
+         cam_params[cam_name] = {'intrinsic': cam_intrin, 'v2c': v2c, 'l2c': l2c}
+         
+     rect_mat = np.eye(4)

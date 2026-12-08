@@ -1,23 +1,31 @@
 <div align="center">
 
-<img src="../assets/logo.png" alt="Py123d Garage" width="630">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../assets/logo_dark.png">
+  <img src="../assets/logo_light.png" alt="Py123d Garage" width="630">
+</picture>
 
 </div>
 
-<h1 align="center">Data Overview</h1>
+## Contents
+
+- [Datasets at a glance](#datasets-at-a-glance)
+- [Expected layout](#expected-layout)
+- [Access data](#access-data)
+- [References](#references)
 
 ## Datasets at a glance
 
-| Dataset                             | Camera hours | Sensors                 | Labels                                                 | Maps      | Used for training                 |
-| :---------------------------------- | -----------: | :---------------------- | :----------------------------------------------------- | :-------- | :-------------------------------- |
-| [nuPlan](nuplan.md)                 |         ~135 | 8 cameras, lidar        | 3D boxes, traffic lights                               | 4 cities  | train, val                        |
-| [Physical AI AV](physical_ai_av.md) |       ~1,650 | 7 cameras, lidar        | machine-labeled 3D boxes                               | none      | all splits, minus the NuRec clips |
-| [NuRec](nurec.md)                   |           ~9 | 7 cameras, lidar        | 3D boxes from reconstruction                           | per scene | train, other                      |
-| [CARLA](carla.md)                   | ~85 per view | 6 cameras, lidar, radar | 3D boxes, traffic lights, depth, semantic segmentation | 12 towns  | normal view                       |
+| Dataset                             | Camera hours | Sensors          | Labels                       | Maps        | Used for training                 |
+| :---------------------------------- | -----------: | :--------------- | :--------------------------- | :---------- | :-------------------------------- |
+| [nuPlan](nuplan.md)                 |         ~135 | 8 cameras, lidar | 3D boxes, traffic lights     | 4 cities    | train, val                        |
+| [Physical AI AV](physical_ai_av.md) |       ~1,650 | 7 cameras, lidar | machine-labeled 3D boxes     | none        | all splits, minus the NuRec clips |
+| [NuRec](nurec.md)                   |           ~9 | 7 cameras, lidar | 3D boxes from reconstruction | per scene   | train, other                      |
+| [CARLA](carla.md)                   |    collected | per preset rig   | 3D boxes, traffic lights     | CARLA towns | self-play logs                    |
 
 ## Expected layout
 
-All datasets are read in the [123D](https://github.com/kesai-labs/py123d) format. Point `PY123D_GARAGE_DATA_ROOT` at a directory with one dataset per subfolder:
+All datasets are read in the [123D](https://github.com/kesai-labs/py123d) [\[1\]](#references) format. Point `PY123D_GARAGE_DATA_ROOT` at a directory with one dataset per subfolder:
 
 ```
 $PY123D_GARAGE_DATA_ROOT/
@@ -32,16 +40,13 @@ $PY123D_GARAGE_DATA_ROOT/
 │           └── nuplan/
 │               ├── nuplan_us-nv-las-vegas-strip.arrow
 │               └── ...
-├── lead/
+├── carla/
 │   └── 123D/
 │       ├── logs/
-│       │   └── normal_view/
-│       │       ├── Accident/
-│       │       │   └── Town03_Rep0_route_001783_route0_08_02_07_21_33/
-│       │       └── ...
+│       │   └── <preset>/
 │       └── maps/
 │           └── carla/
-│               ├── carla_town03.arrow
+│               ├── carla_town01.arrow
 │               └── ...
 ├── physical-ai-av/
 │   └── 123D/
@@ -71,3 +76,7 @@ To download or convert each dataset into this layout, see:
 - [Physical AI AV](physical_ai_av.md)
 - [NuRec](nurec.md)
 - [CARLA](carla.md)
+
+## References
+
+1. Daniel Dauner, Long Nguyen, Valentin Charraut, Bastian Berle, Tianyu Li, Jiabao Wang, Changhui Jing, Maximilian Igl, Holger Caesar, Boris Ivanovic, Yiyi Liao, Andreas Geiger, Kashyap Chitta. [123D: Unifying Multi-Modal Autonomous Driving Data at Scale](https://arxiv.org/abs/2605.08084). arXiv:2605.08084, 2026.

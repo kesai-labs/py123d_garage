@@ -9,7 +9,7 @@ import pytest
 import torch
 import torch.nn.functional as F
 
-from py123d_garage.policy.transfuser.network.encoder.transfuser import EvenAdaptiveAvgPool2d
+from py123d_garage.policy.transfuser.bev_encoder import EvenAdaptiveAvgPool2d
 
 
 @pytest.mark.parametrize(

@@ -40,7 +40,6 @@ debug/*
 .coverage
 .claude
 
-
 # Sphinx documentation
 docs/_build/
 docs/build/
@@ -48,8 +47,8 @@ _build/
 .doctrees/
 
 # CARLA
-lib/carla/simulator/
-lib/carla/benchmark/
+lib/carla/simulators/
+lib/carla/benchmarks/
 
 # AlpaSim
 lib/alpasim/alpasim

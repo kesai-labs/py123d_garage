@@ -8,7 +8,7 @@ PIXI_VERSION="v0.81.0"
 cd "$(dirname "${BASH_SOURCE[0]}")/../../.."
 _runtime="${PWD}/lib/hugsim/runtime"
 _tools="${PWD}/lib/hugsim/tools"
-_conda="$(command -v micromamba || command -v conda)"
+_conda="$(command -v micromamba || command -v conda || true)"
 export TMPDIR="${_runtime}/tmp"
 export PIXI_HOME="${_runtime}/pixi"
 export PIXI_CACHE_DIR="${_runtime}/cache"
@@ -17,15 +17,18 @@ mkdir -p "${TMPDIR}"
 unset NVCC_PREPEND_FLAGS NVCC_APPEND_FLAGS
 
 # 1. Clone valeo.ai's HUGSIM fork, which keeps the simulator's fixes and the benchmark runner; step 5 replaces its
-# pixi.toml and pixi.lock, so they are restored first
+# pixi.toml and pixi.lock and render_request.patch edits its sources, so they are restored first. The patch adds
+# settings, all off by default: render only some cameras, only every n-th step, at a smaller size, and a shorter wait
+# between episode starts on one GPU.
 if [ ! -d lib/hugsim/hugsim/.git ]; then
   git clone https://github.com/valeoai/HUGSIM_garage.git lib/hugsim/hugsim
 fi
 cd lib/hugsim/hugsim
-git checkout --quiet -- pixi.toml pixi.lock
+git checkout --quiet -- .
 git cat-file -e "${HUGSIM_COMMIT}^{commit}" 2>/dev/null || git fetch --quiet origin
 git checkout --quiet --detach "${HUGSIM_COMMIT}"
 git --no-pager log -1 --format='%h %ad %s' --date=short
+git apply "${_tools}/render_request.patch"
 
 # 2. Install pixi, which installs the simulator's environment from the fork's lock file
 if [ ! -x "${PIXI_HOME}/bin/pixi" ]; then
@@ -71,4 +74,17 @@ else
   cp "${_tools}/pixi.toml" pixi.toml
   _pixi_install
   cp pixi.lock "${_tools}/pixi.lock"
+fi
+
+# 6. Check that the CUDA extensions load with the environment's torch. pixi keeps an installed or cached build of them
+# when torch changes, and such a build fails on import with an undefined symbol; then they are built once more from an
+# empty environment and an empty PyPI cache.
+_extensions_load() {
+  .pixi/envs/default/bin/python -c "import torch, simple_knn._C, gsplat.csrc, pytorch3d._C, tinycudann"
+}
+if ! _extensions_load; then
+  rm -rf .pixi/envs
+  "${PIXI_HOME}/bin/pixi" clean cache --pypi --yes
+  _pixi_install --frozen
+  _extensions_load
 fi

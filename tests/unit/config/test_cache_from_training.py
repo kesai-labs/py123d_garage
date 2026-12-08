@@ -8,10 +8,10 @@ from pathlib import Path
 import pytest
 
 from py123d_garage.common.config_help import compose_config, finalize_cache
-from py123d_garage.config.presets.training.latent_transfuser import pretrain as latent_transfuser_pretrain
+from py123d_garage.config.presets.training.latent_transfuser import cache as latent_transfuser_cache
 from py123d_garage.config.schema.cache.cache_config import CacheConfig
 
-_STRIDED_PRESET = "py123d_garage.config.presets.training.latent_transfuser:pretrain"
+_STRIDED_PRESET = "py123d_garage.config.presets.training.latent_transfuser:cache"
 
 
 @pytest.fixture(autouse=True)
@@ -25,7 +25,7 @@ def _load(*overrides: str) -> CacheConfig:
 
 def test_cache_config_keeps_the_training_plan_anchors_by_default() -> None:
     config = _load(f"training@plan={_STRIDED_PRESET}")
-    training = latent_transfuser_pretrain()
+    training = latent_transfuser_cache()
     assert [source.garage_scene_filter for source in config.offline_data_sources] == [
         source.garage_scene_filter for source in training.offline_data_sources
     ]
@@ -33,7 +33,7 @@ def test_cache_config_keeps_the_training_plan_anchors_by_default() -> None:
 
 def test_dense_cache_config_densifies_the_training_plan() -> None:
     config = _load(f"training@plan={_STRIDED_PRESET}", "build_dense_cache=true")
-    training = latent_transfuser_pretrain()
+    training = latent_transfuser_cache()
     assert config.policy_config == training.policy_config
     assert [Path(source.cache_root).name for source in config.offline_data_sources] == [
         Path(source.cache_root).name for source in training.offline_data_sources
@@ -55,6 +55,6 @@ def test_missing_plan_raises() -> None:
 
 def test_sparse_cache_keeps_the_training_plan_stride() -> None:
     config = _load(f"training@plan={_STRIDED_PRESET}", "build_dense_cache=false")
-    training = latent_transfuser_pretrain()
+    training = latent_transfuser_cache()
     for source, planned in zip(config.offline_data_sources, training.offline_data_sources, strict=True):
         assert source.garage_scene_filter.timestamp_threshold_s == planned.garage_scene_filter.timestamp_threshold_s

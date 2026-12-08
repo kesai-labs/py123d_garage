@@ -24,16 +24,14 @@ from py123d.geometry import PoseSE2, Vector3D
 from py123d.geometry.pose import PoseSE3
 
 from py123d_garage.api.abstract_policy_config import uniform_offsets_us
-from py123d_garage.config.schema.policy.transfuser_config import (
-    CameraConfig,
-    LidarConfig,
-    TransfuserConfig,
-)
-from py123d_garage.policy.transfuser import features as features_module
-from py123d_garage.policy.transfuser.features import (
+from py123d_garage.config.schema.policy.base_bev_config import CameraConfig, LidarConfig, PlanningConditioningConfig
+from py123d_garage.config.schema.policy.transfuser_config import TransfuserConfig
+from py123d_garage.policy.base_bev import features as features_module
+from py123d_garage.policy.base_bev.features import (
     build_camera_feature,
     build_lidar_feature,
     build_velocity,
+    camera_frame_rows,
 )
 
 # Identity extrinsics: the rear axle coincides with the IMU, so the stub's SE2
@@ -88,6 +86,16 @@ class _LidarScene:
     @property
     def log_name(self) -> str:
         return "test-log"
+
+    def get_modality_metadata(self, modality_type: object, modality_id: object = None) -> None:
+        """No front camera frame: the scene is anchored at its sync row."""
+        return
+
+    def get_ego_state_se3_at_iteration(self, iteration: int) -> EgoStateSE3:
+        """The sync row's ego state, at the anchor sweep's time."""
+        del iteration
+        pose = self._poses.get(self._anchor_timestamp_us, PoseSE2(0.0, 0.0, 0.0))
+        return _ego_state(self._anchor_timestamp_us, pose)
 
     def get_lidar_at_iteration(
         self,
@@ -163,11 +171,18 @@ class _StatusScene:
     def __init__(self, velocity_2d: npt.NDArray[np.float64]) -> None:
         self._velocity_2d = velocity_2d
 
+    def get_modality_metadata(self, modality_type: object, modality_id: object = None) -> None:
+        """No front camera frame: the scene is anchored at its sync row."""
+        return
+
     def get_ego_state_se3_at_iteration(
         self,
         iteration: int,
-    ) -> SimpleNamespace:
-        return SimpleNamespace(
+    ) -> EgoStateSE3:
+        return EgoStateSE3.from_imu(
+            imu_se3=PoseSE3.identity(),
+            metadata=_EGO_METADATA,
+            timestamp=Timestamp.from_us(0),
             dynamic_state_se3=DynamicStateSE3(
                 velocity=Vector3D(x=self._velocity_2d[0], y=self._velocity_2d[1], z=0.0),
                 acceleration=Vector3D(x=0.0, y=0.0, z=0.0),
@@ -265,11 +280,29 @@ def test_camera_features_stitch_left_to_right() -> None:
             strict=True,
         )
     }
-    feature = build_camera_feature(_as_scene(_CameraScene(images)), config)
+    feature = build_camera_feature(camera_frame_rows(_as_scene(_CameraScene(images)), config), config)
     assert feature.shape == (3, 256, 1024)
     assert feature.dtype == torch.uint8
     for value, col in zip(values, (100, 512, 900), strict=True):
         assert torch.all(feature[:, :, col] == float(value))
+
+
+def test_two_scenes_with_the_same_names_each_get_their_own_frames() -> None:
+    """An online scene has no log name and no uuid, and every plan is a new scene: none may get the last one's frames."""
+    config = TransfuserConfig(
+        trajectory_offsets_us=uniform_offsets_us(500_000, 4_000_000),
+        required_target_point_distances_m=[45.0],
+        camera_config=CameraConfig(input_cameras={"nuplan": [CameraID.PCAM_F0]}),
+    )
+
+    def scene(value: int) -> SceneAPI:
+        return _as_scene(_CameraScene({CameraID.PCAM_F0: np.full((64, 128, 3), value, dtype=np.uint8)}))
+
+    first, second = scene(10), scene(20)
+    assert int(camera_frame_rows(first, config)[-1][0].image[0, 0, 0]) == 10
+    assert int(camera_frame_rows(second, config)[-1][0].image[0, 0, 0]) == 20
+    # The same scene asked again, as a sample's labels do after its features, reads nothing new.
+    assert camera_frame_rows(second, config) is camera_frame_rows(second, config)
 
 
 def test_velocity_is_speed_norm() -> None:
@@ -277,6 +310,8 @@ def test_velocity_is_speed_norm() -> None:
     config = TransfuserConfig(
         trajectory_offsets_us=uniform_offsets_us(500_000, 4_000_000),
         required_target_point_distances_m=[45.0],
+        # The logged velocity, not the speed fitted to the recorded poses.
+        planning_conditioning_config=PlanningConditioningConfig(speed_from_poses_window_us=0),
     )
     velocity = build_velocity(_as_scene(scene), config)
     assert torch.equal(velocity, torch.tensor([5.0]))
@@ -302,7 +337,7 @@ def test_past_camera_rows_stack_oldest_on_top_and_repeat_the_oldest_frame(monkey
 
     def stitched(past: list[SimpleNamespace | None]) -> list[int]:
         monkeypatch.setattr(features_module, "sample_past_camera", lambda *_, **__: past)
-        feature = build_camera_feature(_as_scene(_CameraScene(anchor)), config)
+        feature = build_camera_feature(camera_frame_rows(_as_scene(_CameraScene(anchor)), config), config)
         assert feature.shape == (3, 96, 64)
         return [int(feature[0, row * 32 + 16, 32]) for row in range(3)]
 

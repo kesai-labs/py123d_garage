@@ -5,21 +5,34 @@ set -euo pipefail
 ODYSSEY_COMMIT="8c4a902ebfe242feb624d00e756c6c1ccc95555e"
 
 cd "$(dirname "${BASH_SOURCE[0]}")/../../.."
+_garage_root="${PWD}"
 _runtime="${PWD}/lib/odyssey/runtime"
-_conda="$(command -v micromamba || command -v conda)"
+_conda="$(command -v micromamba || command -v conda || true)"
 export TMPDIR="${_runtime}/tmp"
 mkdir -p "${TMPDIR}"
 # A conda env's activation adds its own -ccbin here, and nvcc refuses a second one.
 unset NVCC_PREPEND_FLAGS NVCC_APPEND_FLAGS
 
-# 1. Clone the Odyssey repo, and nvdiffrast into it
+# 1. Clone the Odyssey repo, and nvdiffrast into it. render_request.patch reads from odyssey.sh on which steps to
+# render the cameras and how large. eager_workers.patch starts the Fixer and planner workers while the scene loads
+# instead of on their first use. fixer_pool.patch reads from odyssey.sh the directory of the Fixer services that
+# odyssey.sh keeps loaded across runs. render_lens.patch
+# renders every camera with the lens distortion of the scene's nuPlan camera and reports that distortion, instead of
+# an undistorted pinhole, always. rear_axle_velocity.patch hands the planner the ego velocity at the rear axle,
+# where its pose and acceleration already are, instead of at the car centre
 if [ ! -d lib/odyssey/odyssey/.git ]; then
   git clone https://github.com/SNU-ADR/Odyssey.git lib/odyssey/odyssey
 fi
 cd lib/odyssey/odyssey
+git checkout --quiet -- .
 git cat-file -e "${ODYSSEY_COMMIT}^{commit}" 2>/dev/null || git fetch --quiet origin
 git checkout --quiet --detach "${ODYSSEY_COMMIT}"
 git --no-pager log -1 --format='%h %ad %s' --date=short
+git apply "${_garage_root}/lib/odyssey/tools/render_request.patch"
+git apply "${_garage_root}/lib/odyssey/tools/eager_workers.patch"
+git apply "${_garage_root}/lib/odyssey/tools/fixer_pool.patch"
+git apply "${_garage_root}/lib/odyssey/tools/render_lens.patch"
+git apply "${_garage_root}/lib/odyssey/tools/rear_axle_velocity.patch"
 if [ ! -d third_party/nvdiffrast ]; then
   git clone --quiet --branch v0.4.0 --depth 1 https://github.com/NVlabs/nvdiffrast third_party/nvdiffrast
 fi

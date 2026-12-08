@@ -129,7 +129,7 @@ def main(cfg: DictConfig) -> None:
         cfg: the training config of that run
     """
     # The training module imports this one, so it is imported here.
-    from py123d_garage.training.train import build_source_datasets, launcher_ranks
+    from py123d_garage.training.train import Ranks, build_source_datasets
 
     setup_logging()
     training_config: TrainingConfig = finalize(cfg, TrainingConfig)
@@ -138,9 +138,11 @@ def main(cfg: DictConfig) -> None:
         return
     target_run_dir = run_dir().parent
     L.seed_everything(0)
+    # The session builders do not need the neural network, so the policy is never initialize()d here.
     policy = cast(AnyPolicy, build_from_string(training_config.policy_config, AbstractPolicy))
-    policy.initialize()
-    datasets = build_source_datasets(training_config, policy, target_run_dir, None, None, launcher_ranks(1, 1))
+    # One process standing in for the training's ranks of this node: its startup pools get all their workers.
+    ranks = Ranks(global_rank=0, world_size=1, local_rank=0, ranks_per_node=max(torch.cuda.device_count(), 1))
+    datasets = build_source_datasets(training_config, policy, target_run_dir, None, None, ranks)
     # The forked fillers would otherwise copy the pages every collection touches.
     gc.collect()
     gc.freeze()

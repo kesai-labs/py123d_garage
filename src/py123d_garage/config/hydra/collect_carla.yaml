@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright (c) 2026 KE:SAI
+
+# The CARLA data generation entry point: the schema, the rig data_generation=<module:function> selects, then the command line.
+defaults:
+  - schema/collect_carla
+  - data_generation: null
+  - hydra_settings
+  - override hydra/job_logging: none
+  - override hydra/hydra_logging: none
+  - _self_

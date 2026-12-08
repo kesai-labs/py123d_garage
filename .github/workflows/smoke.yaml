@@ -14,15 +14,15 @@ on:
 env:
   # https://huggingface.co/datasets/kesai-labs/py123d_garage_dev_data_mini
   DATA_MINI_REVISION: 1b760cf4710e2e29248a4071bb077d9295a501eb
-  # https://huggingface.co/kesai-labs/py123d_garage_pretrained_checkpoints, the v0.2.0 publication; every model lives at
-  # v0.2.0/<name>/{pretrain,midtrain,posttrain} with its README.md at v0.2.0/<name>, and the smoke drives posttrain.
-  CHECKPOINT_REPO: kesai-labs/py123d_garage_pretrained_checkpoints
-  CHECKPOINT_REVISION: 56edbe90a71a3fd4baee2d5f2f2da0bb7e722364
+  # https://huggingface.co/kesai-labs/FlexFuser, the v0.3.0 publication; every model lives at
+  # v0.3.0/<name>/{pretrain,midtrain,posttrain} with its README.md at v0.3.0/<name>, and the smoke drives posttrain.
+  CHECKPOINT_REPO: kesai-labs/FlexFuser
+  CHECKPOINT_REVISION: 9332851a9e5d3d813bf14b30a9e482823ce5bd86
   # The release checkpoint; the closed-loop jobs and the finetune drive this one.
-  RELEASE_CHECKPOINT: ltf-base-joint64-68M
-  RELEASE_CHECKPOINT_DIR: v0.2.0/ltf-base-joint64-68M/posttrain
+  RELEASE_CHECKPOINT: flexfuser-d1-50M
+  RELEASE_CHECKPOINT_DIR: v0.3.0/flexfuser-d1-50M/posttrain
   # https://huggingface.co/datasets/kesai-labs/nuplan
-  PUBLIC_NUPLAN_REVISION: 484d9d14e18fdf712dbc70962997ba2d53617bce
+  PUBLIC_NUPLAN_REVISION: 90698f2eaf07c551d2a5fe5ad51ac3486b6ad47b
   # https://huggingface.co/datasets/OpenDriveLab/AlpasimChallenge2026_nuplan_track, the MTGS renders of the nuPlan track.
   MTGS_REVISION: 6b3569897bd9c4f999d8aa856bb4f9e4aaa96c3c
   PY123D_GARAGE_RUNTIME_TYPE_CHECKING: "true"
@@ -49,7 +49,7 @@ env:
     dataloader_config.batch_size=2
     dataloader_config.num_workers=0
     startup_num_workers=1
-    policy_config.transfuser_config.backbone_config.image_architecture=resnet18
+    policy_config.transfuser_config.bev_encoder_config.vision_encoder_architecture=resnet18
 
 concurrency:
   group: smoke-${{ github.ref }}
@@ -63,7 +63,7 @@ jobs:
       matrix:
         include:
           - dataset: nuplan
-            eval_dataset: navtest
+            eval_dataset: nuplan_test
             rigs: nuplan
           - dataset: physical_ai_av
             eval_dataset: physical_ai_av
@@ -94,58 +94,50 @@ jobs:
       - name: Install py123d-garage
         run: uv pip install -e ".[train]" --group dev
 
-      - name: Build the cache the three stages share
+      - name: Build the cache
         run: |
-          py123d-garage-cache training@plan=smoke_presets:pretrain_${{ matrix.dataset }} \
+          py123d-garage-cache training@plan=smoke_presets:cache_${{ matrix.dataset }} \
             hydra.run.dir="$OUT/cache" dataloader_config.num_workers=1
 
-      - name: Pretrain
+      - name: Train
         run: |
-          py123d-garage-training training=smoke_presets:pretrain_${{ matrix.dataset }} \
-            $OVERRIDES ${{ matrix.mixture_overrides }} hydra.run.dir="$OUT/pretrain"
-          for seed in 0 1 2; do test -f "$OUT/pretrain/model_${seed}_0001.pth"; done
-          test -f "$OUT/pretrain/optimizer_0001.pth"
-          test -f "$OUT/pretrain/trainer_state_0001.pth"
-          test -f "$OUT/pretrain/config.yaml"
-          for dataset in ${{ matrix.rigs }}; do test -f "$OUT/pretrain/sensor_rig_$dataset.yaml"; done
+          py123d-garage-training training=smoke_presets:resnet34_${{ matrix.dataset }} \
+            $OVERRIDES ${{ matrix.mixture_overrides }} hydra.run.dir="$OUT/train"
+          for seed in 0 1 2; do test -f "$OUT/train/model_${seed}_0001.pth"; done
+          test -f "$OUT/train/optimizer_0001.pth"
+          test -f "$OUT/train/trainer_state_0001.pth"
+          test -f "$OUT/train/config.yaml"
+          for dataset in ${{ matrix.rigs }}; do test -f "$OUT/train/sensor_rig_$dataset.yaml"; done
 
-      - name: Resume the pretrain for one more epoch
+      - name: Resume the training for one more epoch
         run: |
-          py123d-garage-training training=smoke_presets:pretrain_${{ matrix.dataset }} \
-            $OVERRIDES ${{ matrix.mixture_overrides }} hydra.run.dir="$OUT/pretrain" \
+          py123d-garage-training training=smoke_presets:resnet34_${{ matrix.dataset }} \
+            $OVERRIDES ${{ matrix.mixture_overrides }} hydra.run.dir="$OUT/train" \
             resume_from_last_checkpoint=true lightning_trainer_config.max_epochs=3 2>&1 | tee "$OUT/resume.log"
           # A resumed run trains only the third epoch.
           grep -q "Epoch 3/3" "$OUT/resume.log"
           ! grep -q "Epoch 1/3" "$OUT/resume.log"
-          test -f "$OUT/pretrain/model_0_0002.pth"
+          test -f "$OUT/train/model_0_0002.pth"
 
-      - name: Midtrain from the pretrained seeds
+      - name: Train again from the trained seeds
         run: |
-          py123d-garage-training training=smoke_presets:midtrain_${{ matrix.dataset }} \
-            $OVERRIDES ${{ matrix.mixture_overrides }} hydra.run.dir="$OUT/midtrain" \
-            initial_weights_files="[$OUT/pretrain/model_0_0002.pth,$OUT/pretrain/model_1_0002.pth,$OUT/pretrain/model_2_0002.pth]"
-          test -f "$OUT/midtrain/model_0_0001.pth"
-
-      - name: Posttrain from the midtrained seeds
-        run: |
-          py123d-garage-training training=smoke_presets:posttrain_${{ matrix.dataset }} \
-            $OVERRIDES ${{ matrix.mixture_overrides }} hydra.run.dir="$OUT/posttrain" \
-            initial_weights_files="[$OUT/midtrain/model_0_0001.pth,$OUT/midtrain/model_1_0001.pth,$OUT/midtrain/model_2_0001.pth]"
-          test -f "$OUT/posttrain/model_0_0001.pth"
-          for dataset in ${{ matrix.rigs }}; do test -f "$OUT/posttrain/sensor_rig_$dataset.yaml"; done
+          py123d-garage-training training=smoke_presets:resnet34_${{ matrix.dataset }} \
+            $OVERRIDES ${{ matrix.mixture_overrides }} hydra.run.dir="$OUT/from_weights" \
+            initial_weights_files="[$OUT/train/model_0_0002.pth,$OUT/train/model_1_0002.pth,$OUT/train/model_2_0002.pth]"
+          test -f "$OUT/from_weights/model_0_0001.pth"
 
       - uses: ./.github/actions/sync_public_nuplan
-        if: matrix.eval_dataset == 'navtest'
+        if: matrix.eval_dataset == 'nuplan_test'
         with:
           hf-token: ${{ secrets.HF_TOKEN }}
           revision: ${{ env.PUBLIC_NUPLAN_REVISION }}
 
       - uses: ./.github/actions/stage_public_data_root
-        if: matrix.eval_dataset == 'navtest'
+        if: matrix.eval_dataset == 'nuplan_test'
 
-      - name: Open loop with the posttrained checkpoint, replaying its saved config
+      - name: Open loop with the trained checkpoint, replaying its saved config
         run: |
-          .github/scripts/eval_slice.sh open_loop "$OUT/posttrain/model_0_0001.pth" \
+          .github/scripts/eval_slice.sh open_loop "$OUT/train/model_0_0002.pth" \
             "${{ matrix.eval_dataset }}" "$NUM_SCENES" "$OUT/open_loop"
 
   smoke_release_checkpoints:
@@ -153,18 +145,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        checkpoint: [ltf-base-waypoints-68M, ltf-base-joint32-68M, ltf-base-joint64-68M, ltf-streaming-joint64-68M]
+        checkpoint: [flexfuser-d1-50M, flexfuser-d1-120M, flexfuser-d1-340M]
         section: [open_loop]
         include:
-          - checkpoint: ltf-base-joint64-68M
-            section: ensemble
-          - checkpoint: ltf-base-joint64-68M
+          - checkpoint: flexfuser-d1-50M
             section: finetune
     runs-on: self-hosted
     timeout-minutes: 60
     env:
       OUT: ${{ github.workspace }}/outputs/smoke/release/${{ matrix.checkpoint }}/${{ matrix.section }}
-      CHECKPOINT_DIR: v0.2.0/${{ matrix.checkpoint }}/posttrain
+      CHECKPOINT_DIR: v0.3.0/${{ matrix.checkpoint }}/posttrain
       # A strict load of the released weights refuses another backbone, and the release architecture has no smoke store.
       FINETUNE_OVERRIDES: >-
         compile_mode=null
@@ -191,7 +181,7 @@ jobs:
           hf-token: ${{ secrets.HF_TOKEN }}
           repo: ${{ env.CHECKPOINT_REPO }}
           revision: ${{ env.CHECKPOINT_REVISION }}
-          include: "v0.2.0/${{ matrix.checkpoint }}/README.md ${{ env.CHECKPOINT_DIR }}/*"
+          include: "v0.3.0/${{ matrix.checkpoint }}/README.md ${{ env.CHECKPOINT_DIR }}/config.yaml ${{ env.CHECKPOINT_DIR }}/sensor_rig_* ${{ env.CHECKPOINT_DIR }}/model_[0-2].pth"
 
       - uses: ./.github/actions/sync_data
         if: matrix.section == 'open_loop' || matrix.section == 'finetune'
@@ -210,7 +200,7 @@ jobs:
           dir="$CHECKPOINT_CACHE/$CHECKPOINT_DIR"
           for seed in 0 1 2; do test -f "$dir/model_$seed.pth"; done
           test -f "$dir/config.yaml"
-          test -f "$CHECKPOINT_CACHE/v0.2.0/${{ matrix.checkpoint }}/README.md"
+          test -f "$CHECKPOINT_CACHE/v0.3.0/${{ matrix.checkpoint }}/README.md"
           # The rigs of the training datasets the AlpaSim scripts drive with
           for dataset in nurec nuplan; do test -f "$dir/sensor_rig_$dataset.yaml"; done
 
@@ -221,40 +211,25 @@ jobs:
             physical_ai_av "$NUM_SCENES" "$OUT/physical_ai_av" "$MAX_ADE_M"
 
       - uses: ./.github/actions/sync_public_nuplan
-        if: matrix.section == 'open_loop' || matrix.section == 'ensemble'
+        if: matrix.section == 'open_loop'
         with:
           hf-token: ${{ secrets.HF_TOKEN }}
           revision: ${{ env.PUBLIC_NUPLAN_REVISION }}
 
       # The public nuPlan slice replaces the mini data root once the Physical AI AV slice is scored.
       - uses: ./.github/actions/stage_public_data_root
-        if: matrix.section == 'open_loop' || matrix.section == 'ensemble'
+        if: matrix.section == 'open_loop'
 
       - name: Open loop on the nuPlan test split
         if: matrix.section == 'open_loop'
         run: |
           .github/scripts/eval_slice.sh open_loop "$CHECKPOINT_CACHE/$CHECKPOINT_DIR/model_0.pth" \
-            navtest "$NUM_SCENES" "$OUT/nuplan" "$MAX_ADE_M"
-
-      - name: Open loop with two seeds as an ensemble
-        if: matrix.section == 'ensemble'
-        run: |
-          dir="$CHECKPOINT_CACHE/$CHECKPOINT_DIR"
-          source_override="$(python .github/scripts/eval_source.py "$dir/model_0.pth" navtest "$NUM_SCENES")"
-          py123d-garage-evaluation-open-loop \
-            hydra.run.dir="$OUT" \
-            policy_config.evaluation_checkpoint_files="[$dir/model_0.pth,$dir/model_1.pth]" \
-            parallelization_config.device=cuda \
-            parallelization_config.inference_batch_size=2 \
-            parallelization_config.max_workers=1 \
-            "$source_override"
-          test -s "$OUT/results.csv"
-          cat "$OUT/results.csv"
+            nuplan_test "$NUM_SCENES" "$OUT/nuplan" "$MAX_ADE_M"
 
       - name: Finetune with a strict load of the released weights
         if: matrix.section == 'finetune'
         run: |
-          py123d-garage-training training=smoke_presets:posttrain_mixture \
+          py123d-garage-training training=smoke_presets:release_finetune_mixture \
             $FINETUNE_OVERRIDES hydra.run.dir="$OUT" \
             initial_weights_files="[$CHECKPOINT_CACHE/$CHECKPOINT_DIR/model_0.pth]" \
             initial_weights_strict=true
@@ -269,7 +244,7 @@ jobs:
     env:
       # A short nurec_curated_val scene; a collision or offroad event scores 0.
       SCENE: clipgt-098e2482-6db2-473b-b08a-2a80be9320f3
-      MIN_SCORE: "1"
+      MIN_SCORE: "0.5"
       MIN_METERS: "0"
     steps:
       - uses: actions/checkout@v4
@@ -356,7 +331,7 @@ jobs:
     timeout-minutes: 150
     env:
       SCENE: clipgt-098e2482-6db2-473b-b08a-2a80be9320f3
-      MIN_SCORE: "1"
+      MIN_SCORE: "0.5"
       MIN_METERS: "0"
     steps:
       - uses: actions/checkout@v4

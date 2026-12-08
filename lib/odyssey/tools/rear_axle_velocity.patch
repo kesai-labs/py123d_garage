@@ -1,0 +1,13 @@
+diff --git a/OdysseyTrafficAgent/odyssey/manager/data_manager.py b/OdysseyTrafficAgent/odyssey/manager/data_manager.py
+index e249e7a..2d668d9 100644
+--- a/OdysseyTrafficAgent/odyssey/manager/data_manager.py
++++ b/OdysseyTrafficAgent/odyssey/manager/data_manager.py
+@@ -204,7 +204,7 @@ class DataManager(BaseManager):
+ 
+         # loc: [0:3], quat: [3:7], accel: [7:10], velocity: [10:13], rotation_rate: [13:16]
+         acc_global = ego_vehicle.rear_vehicle.current_acceleration
+-        velo_global = ego_vehicle.current_velocity
++        velo_global = ego_vehicle.rear_vehicle.current_velocity
+         ego_heading = ego_vehicle.rear_vehicle.current_heading
+         ego2global_rotation_2d = np.array([
+             [np.cos(ego_heading), -np.sin(ego_heading)],

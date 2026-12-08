@@ -5,25 +5,20 @@
 
 from __future__ import annotations
 
-import dataclasses
-from dataclasses import fields
-
 import pytest
 import torch
 
-from py123d_garage.common.sensor.photometric_augmentation import augment_camera_batch
+from py123d_garage.common.sensor.photometric_augmentation import augment_camera_batch, jpeg_quantization
 from py123d_garage.config.schema.training.photometric_augmentation_config import PhotometricAugmentationConfig
 
-_EFFECTS = [
-    config_field.name
-    for config_field in fields(PhotometricAugmentationConfig)
-    if config_field.name.endswith("_probability")
-]
+# The limits at which each effect does nothing.
+_OFF = {"max_softening": 0.0, "max_noise_std": 0.0, "min_jpeg_quality": 100.0}
+_EFFECTS = [{"max_softening": 0.3}, {"max_noise_std": 3.0}, {"min_jpeg_quality": 75.0}]
 
 
 def _uint8_batch(height: int, width: int, seed: int = 0) -> torch.Tensor:
     """
-    Draws a reproducible mid-range uint8 camera batch.
+    Draws a reproducible uint8 camera batch with smooth content, as a camera image has.
 
     Args:
         height: image height.
@@ -34,136 +29,118 @@ def _uint8_batch(height: int, width: int, seed: int = 0) -> torch.Tensor:
         a (4, 3, height, width) uint8 batch.
     """
     generator = torch.Generator().manual_seed(seed)
-    return torch.randint(32, 224, (4, 3, height, width), generator=generator, dtype=torch.uint8)
+    coarse = torch.rand(4, 3, max(2, height // 8), max(2, width // 8), generator=generator) * 160 + 48
+    smooth = torch.nn.functional.interpolate(coarse, size=(height, width), mode="bilinear", align_corners=False)
+    return smooth.round().to(torch.uint8)
 
 
-def _only(probabilities: dict[str, float], max_effects_per_category: int = 1) -> PhotometricAugmentationConfig:
+def _augment(rgb: torch.Tensor, limits: dict[str, float], num_tiles: int, num_rows: int) -> torch.Tensor:
     """
-    A config with every effect off except the given ones.
-
-    Args:
-        probabilities: chance per effect field name.
-        max_effects_per_category: the cap on effects per category.
-
-    Returns:
-        the config.
-    """
-    off = dict.fromkeys(_EFFECTS, 0.0)
-    return PhotometricAugmentationConfig(
-        **{**off, **probabilities},
-        max_effects_per_category=max_effects_per_category,
-        max_effects_per_camera=99,
-        clean_fraction=0.0,
-    )
-
-
-def _augment(
-    rgb: torch.Tensor,
-    config: PhotometricAugmentationConfig,
-    num_tiles: int,
-    num_rows: int,
-) -> torch.Tensor:
-    """
-    Runs the augmentation at the config's effect probabilities.
+    Runs the augmentation with every effect off except the given limits.
 
     Args:
         rgb: the camera batch.
-        config: the effect probabilities and the cap.
+        limits: the limits that differ from the neutral ones.
         num_tiles: cameras side by side in a row.
         num_rows: frames stacked top to bottom.
 
     Returns:
         the augmented batch.
     """
-    return augment_camera_batch(
-        rgb,
-        config.effect_probabilities,
-        config.max_effects_per_category,
-        config.max_effects_per_camera,
-        config.clean_fraction,
-        num_tiles=num_tiles,
-        num_rows=num_rows,
-    )
+    return augment_camera_batch(rgb, **{**_OFF, **limits}, num_tiles=num_tiles, num_rows=num_rows)
 
 
-def test_all_effects_off_is_exact_identity() -> None:
+def test_neutral_limits_are_exact_identity() -> None:
     rgb = _uint8_batch(32, 96)
-    out = _augment(rgb, _only({}), num_tiles=3, num_rows=1)
-    assert torch.equal(out, rgb)
+    assert torch.equal(_augment(rgb, {}, num_tiles=3, num_rows=1), rgb)
 
 
 @pytest.mark.parametrize(("num_tiles", "num_rows", "width"), [(3, 1, 96), (4, 2, 128), (3, 2, 100)])
-def test_every_effect_keeps_the_layout_and_changes_pixels(num_tiles: int, num_rows: int, width: int) -> None:
+def test_the_default_limits_keep_the_layout_and_change_pixels(num_tiles: int, num_rows: int, width: int) -> None:
     rgb = _uint8_batch(64, width)
+    config = PhotometricAugmentationConfig()
     torch.manual_seed(0)
-    every_effect = _only(dict.fromkeys(_EFFECTS, 1.0))
-    out = _augment(rgb, every_effect, num_tiles=num_tiles, num_rows=num_rows)
+    out = augment_camera_batch(
+        rgb,
+        config.max_softening,
+        config.max_noise_std,
+        config.min_jpeg_quality,
+        num_tiles=num_tiles,
+        num_rows=num_rows,
+    )
     assert out.shape == rgb.shape
     assert out.dtype == torch.uint8
     assert not torch.equal(out, rgb)
 
 
-@pytest.mark.parametrize("name", _EFFECTS)
-def test_each_effect_runs_alone(name: str) -> None:
-    rgb = _uint8_batch(32, 96)
+@pytest.mark.parametrize("limits", _EFFECTS)
+def test_each_effect_alone_changes_pixels_a_little(limits: dict[str, float]) -> None:
+    rgb = _uint8_batch(64, 96)
     torch.manual_seed(0)
-    out = _augment(rgb, _only({name: 1.0}), num_tiles=3, num_rows=2)
-    assert out.shape == rgb.shape
+    out = _augment(rgb, limits, num_tiles=3, num_rows=2)
+    error = (out.float() - rgb.float()).pow(2).mean().sqrt()
+    assert 0.0 < float(error) < 6.0
 
 
-def test_camera_effects_stay_inside_their_tile() -> None:
-    rgb = _uint8_batch(32, 96)
-    torch.manual_seed(0)
-    out = _augment(rgb, _only({"exposure_probability": 0.5}), num_tiles=3, num_rows=1)
-    changed_tiles = (out != rgb).view(4, 3, 32, 3, 32).any(dim=(1, 2, 4))
-    unchanged = (out == rgb).view(4, 3, 32, 3, 32).all(dim=(1, 2, 4))
-    assert torch.equal(changed_tiles, ~unchanged)
-    assert changed_tiles.any()
-    assert unchanged.any()
-
-
-def test_past_and_anchor_rows_of_a_camera_share_parameters() -> None:
-    row = _uint8_batch(16, 96)
+def test_every_camera_frame_draws_its_own_strength() -> None:
+    row = torch.full((4, 3, 32, 96), 128, dtype=torch.uint8)
     rgb = torch.cat([row, row], dim=2)
     torch.manual_seed(0)
-    out = _augment(rgb, _only({"exposure_probability": 1.0}), num_tiles=3, num_rows=2)
-    assert torch.equal(out[:, :, :16], out[:, :, 16:])
+    out = _augment(rgb, {"max_noise_std": 3.0}, num_tiles=3, num_rows=2)
+    # The grain of each of the 4 x 2 x 3 frames: constant inside a frame, different between frames.
+    grain = (out.float() - 128.0).view(4, 3, 2, 32, 3, 32).std(dim=(1, 3, 5))
+    assert float(grain.max()) < 3.3
+    assert float(grain.max() - grain.min()) > 1.0
+    past, anchor = grain[:, 0], grain[:, 1]
+    assert float((past - anchor).abs().max()) > 0.5
+
+
+def test_jpeg_quantization_loses_more_at_a_lower_quality() -> None:
+    rgb = _uint8_batch(48, 80).float()
+
+    def error(quality: float) -> float:
+        """
+        The root mean square error of the quantization at one quality.
+
+        Args:
+            quality: the JPEG quality of every pixel.
+
+        Returns:
+            the error in gray levels.
+        """
+        decoded = jpeg_quantization(rgb, torch.full((4, 1, 48, 80), quality), 0, 0)
+        return float((decoded - rgb).pow(2).mean().sqrt())
+
+    assert error(100.0) < error(75.0) < error(30.0)
+    # Without colour the half-resolution chroma loses nothing, and quality 100 only rounds the coefficients.
+    grey = rgb.mean(dim=1, keepdim=True).expand(-1, 3, -1, -1)
+    decoded = jpeg_quantization(grey, torch.full((4, 1, 48, 80), 100.0), 0, 0)
+    assert float((decoded - grey).abs().max()) < 1.0
+
+
+@pytest.mark.parametrize(("height", "width", "offset_y", "offset_x"), [(37, 53, 3, 5), (16, 16, 0, 0), (64, 100, 7, 7)])
+def test_jpeg_quantization_keeps_any_size_at_any_block_offset(
+    height: int,
+    width: int,
+    offset_y: int,
+    offset_x: int,
+) -> None:
+    rgb = _uint8_batch(height, width).float()
+    decoded = jpeg_quantization(rgb, torch.full((4, 1, height, width), 60.0), offset_y, offset_x)
+    assert decoded.shape == rgb.shape
+    assert float((decoded - rgb).abs().mean()) < 8.0
 
 
 def test_same_seed_same_output() -> None:
     rgb = _uint8_batch(32, 96)
     config = PhotometricAugmentationConfig()
+    limits = {
+        "max_softening": config.max_softening,
+        "max_noise_std": config.max_noise_std,
+        "min_jpeg_quality": config.min_jpeg_quality,
+    }
     torch.manual_seed(3)
-    first = _augment(rgb, config, num_tiles=3, num_rows=1)
+    first = _augment(rgb, limits, num_tiles=3, num_rows=1)
     torch.manual_seed(3)
-    second = _augment(rgb, config, num_tiles=3, num_rows=1)
+    second = _augment(rgb, limits, num_tiles=3, num_rows=1)
     assert torch.equal(first, second)
-
-
-def test_cap_drops_effects_of_the_same_category() -> None:
-    rgb = _uint8_batch(32, 96)
-    colour = {"exposure_probability": 1.0, "saturation_probability": 1.0}
-    torch.manual_seed(0)
-    capped = _augment(rgb, _only(colour), num_tiles=3, num_rows=1)
-    torch.manual_seed(0)
-    uncapped = _augment(rgb, _only(colour, max_effects_per_category=2), num_tiles=3, num_rows=1)
-    assert not torch.equal(capped, uncapped)
-
-
-def test_clean_samples_stay_untouched() -> None:
-    rgb = _uint8_batch(32, 96)
-    every_effect = dataclasses.replace(
-        _only(dict.fromkeys(_EFFECTS, 1.0), max_effects_per_category=99),
-        clean_fraction=1.0,
-    )
-    assert torch.equal(_augment(rgb, every_effect, num_tiles=3, num_rows=1), rgb)
-
-
-def test_camera_cap_drops_effects_across_categories() -> None:
-    rgb = _uint8_batch(32, 96)
-    two = _only({"exposure_probability": 1.0, "blur_probability": 1.0})
-    torch.manual_seed(0)
-    capped = _augment(rgb, dataclasses.replace(two, max_effects_per_camera=1), num_tiles=3, num_rows=1)
-    torch.manual_seed(0)
-    uncapped = _augment(rgb, two, num_tiles=3, num_rows=1)
-    assert not torch.equal(capped, uncapped)

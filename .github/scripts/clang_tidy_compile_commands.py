@@ -15,7 +15,7 @@ from pathlib import Path
 import nvidia.cudnn
 from torch.utils import cpp_extension
 
-PACKAGE = Path(__file__).resolve().parents[2] / "cuda" / "src" / "py123d_garage_cuda"
+PACKAGE = Path(__file__).resolve().parents[2] / "extensions" / "src" / "py123d_garage_extensions"
 DEFINES = (
     "-D__CUDA_NO_HALF_OPERATORS__",
     "-D__CUDA_NO_HALF_CONVERSIONS__",
@@ -51,6 +51,8 @@ def main() -> None:
     for source in sorted([*PACKAGE.rglob("*.cu"), *PACKAGE.rglob("*.cpp")]):
         arguments = [*common, *(cuda_only if source.suffix == ".cu" else []), "-c", str(source), "-o", "/dev/null"]
         entries.append({"directory": str(PACKAGE), "file": str(source), "arguments": arguments})
+    if not entries:
+        raise SystemExit(f"no kernel sources under {PACKAGE}")
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "compile_commands.json").write_text(json.dumps(entries, indent=1))
     print(f"{len(entries)} translation units in {out_dir / 'compile_commands.json'}")

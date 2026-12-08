@@ -53,18 +53,21 @@ class GarageAdapter(SensorPolicy):
         frame_id: int,
     ) -> tuple[dict[str, Any], npt.NDArray[np.uint8]]:
         """
-        Packs the front camera, cut to nuPlan's 1920 x 1080 frame, and the ego's box centre state.
+        Packs the front camera, cut to nuPlan's 1920 x 1080 frame, the ego's box centre state and where the
+        scenario lies.
 
         Args:
             images: the rendered BGR frames by camera.
             ego_state: the evaluator's ego state, in the world frame.
-            scenario_data: the scenario, unused.
+            scenario_data: the scenario, read for its name and the UTM position of the world frame's origin.
             frame_id: the simulation frame, 10 per second.
 
         Returns:
             the request header and the RGB front camera frame.
         """
         image = renderer_bgr_to_rgb(crop_to_navsim_aspect(images["CAM_F0"]))
+        # The scene is named after the scenario, except for the 10 Illegal Turn scenarios, named <scenario>_20s.
+        scenario = str(scenario_data["metadata"]["nurec_grpc_scene_id"]).removesuffix("_20s")
         request = {
             "frame": int(frame_id),
             "position_xy": [float(value) for value in ego_state["position"][:2]],
@@ -72,6 +75,8 @@ class GarageAdapter(SensorPolicy):
             "velocity_xy": [float(value) for value in ego_state["velocity"][:2]],
             "acceleration_xy": [float(value) for value in ego_state["acceleration"][:2]],
             "yaw_rate": float(ego_state["angular_velocity"][2]),
+            "scenario": scenario,
+            "origin_xy": [float(value) for value in scenario_data["metadata"]["scenario_origin_xy"]],
             "image_shape": list(image.shape),
         }
         return request, image

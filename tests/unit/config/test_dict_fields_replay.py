@@ -12,8 +12,9 @@ from py123d.datatypes import CameraID, DefaultBoxDetectionLabel
 
 from py123d_garage.api.abstract_policy_config import uniform_offsets_us
 from py123d_garage.common.config_help.config_handling import typed_config
+from py123d_garage.config.schema.policy.base_bev_config import CameraConfig, CenterNetConfig
 from py123d_garage.config.schema.policy.policy_config import PolicyConfig
-from py123d_garage.config.schema.policy.transfuser_config import BoxDetectionConfig, CameraConfig, TransfuserConfig
+from py123d_garage.config.schema.policy.transfuser_config import TransfuserConfig
 from py123d_garage.config.schema.training.training_config import TrainingConfig
 
 _CLASSES = "policy_config.transfuser_config.box_detection_config.detection_classes"
@@ -34,9 +35,9 @@ def test_a_narrowed_int_keyed_dict_replaces_the_default() -> None:
     narrowed = TransfuserConfig(
         trajectory_offsets_us=uniform_offsets_us(500_000, 4_000_000),
         required_target_point_distances_m=[45.0],
-        box_detection_config=BoxDetectionConfig(detection_classes={0: [DefaultBoxDetectionLabel.VEHICLE]}),
+        box_detection_config=CenterNetConfig(detection_classes={0: [DefaultBoxDetectionLabel.VEHICLE]}),
     )
-    assert len(BoxDetectionConfig().detection_classes) > 1
+    assert len(CenterNetConfig().detection_classes) > 1
     classes = OmegaConf.to_container(OmegaConf.select(_replayed(narrowed), _CLASSES))
     assert classes == {0: [DefaultBoxDetectionLabel.VEHICLE]}
 

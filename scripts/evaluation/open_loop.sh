@@ -11,10 +11,10 @@ export PY123D_GARAGE_DATA_ROOT="${PY123D_GARAGE_DATA_ROOT:-data}"
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
 export NUMBA_NUM_THREADS=1 NUMBA_THREADING_LAYER=workqueue
 
-# Declare input files relative to py123d_garage; the checkpoint defaults to seed 0 of the newest posttrain run
-_posttrain_run_dirs=(outputs/training/all/*/posttrain/)
-_posttrain_checkpoint_files=("${_posttrain_run_dirs[-1]%/}"/model_0_*.pth)
-_checkpoint_file="${CHECKPOINT_FILE:-${_posttrain_checkpoint_files[-1]}}"
+# Declare input files relative to py123d_garage; the checkpoint defaults to seed 0 of the last epoch of the newest training run
+_run_dirs=(outputs/training/all/*/)
+_checkpoint_files=("${_run_dirs[-1]%/}"/model_0_*.pth)
+_checkpoint_file="${CHECKPOINT_FILE:-${_checkpoint_files[-1]}}"
 [[ -f "${_checkpoint_file}" ]] || { echo "missing ${_checkpoint_file}" >&2; exit 1; }
 
 # Run the evaluation on the logged trajectories

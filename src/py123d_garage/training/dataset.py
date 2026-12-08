@@ -37,8 +37,71 @@ from py123d_garage.cache import CacheStoreReader
 from py123d_garage.common.logging_setup import log_stage
 from py123d_garage.common.sensor.hood_swap import vehicle_type_from_mount
 from py123d_garage.config.schema.training.photometric_augmentation_config import HoodSwapConfig
+from py123d_garage.py123d_help.scene_readers.ego_state import MissingEgoStatesError
+from py123d_garage.py123d_help.scene_readers.target_points import get_target_point_poses
 
 LOG = logging.getLogger(__name__)
+
+# A sample whose scene has no label is replaced by the one this many positions further on, at most this many times.
+_SUBSTITUTE_STRIDE = 7919
+_MAX_SUBSTITUTES = 16
+
+# Session tensor of the route poses the longitudinal target-point noise draws from, and their spacing.
+_TARGET_POINT_ROUTE_GRID = "target_point_route_grid"
+_TARGET_POINT_ROUTE_GRID_STEP_M = 0.5
+
+
+def _target_point_route_grid(
+    scene: SceneAPI,
+    target_point_distances_m: list[float],
+    longitudinal_offsets_m: list[float],
+) -> jt.Float32[torch.Tensor, "num_points num_offsets 3"]:
+    """
+    Read the route poses around each target point, NaN past the route's end.
+
+    Args:
+        scene: the sample's scene.
+        target_point_distances_m: the policy's target-point distances along the route.
+        longitudinal_offsets_m: the offsets from each distance, ascending and symmetric around 0.
+
+    Returns:
+        (x, y, route heading) in the anchor rear-axle frame, per target point and offset.
+    """
+    grid_distances_m = [
+        distance_m + offset_m for distance_m in target_point_distances_m for offset_m in longitudinal_offsets_m
+    ]
+    poses = get_target_point_poses(scene, grid_distances_m, nan_past_route_end=True)
+    return torch.as_tensor(poses).reshape(len(target_point_distances_m), len(longitudinal_offsets_m), 3)
+
+
+def _slid_navigation(
+    route_grid: jt.Float32[torch.Tensor, "num_points num_offsets 3"],
+    correlated: bool = False,
+) -> NavigationConditioning:
+    """
+    Draw each target point uniformly from its route poses short of the route's end.
+
+    Args:
+        route_grid: the poses from _target_point_route_grid.
+        correlated: draw one offset for all points, from the offsets every point inside the route reaches.
+
+    Returns:
+        the conditioning on the drawn poses; a point past the route's end stays NaN.
+    """
+    center = route_grid.shape[1] // 2
+    reached = ~route_grid[..., 0].isnan()
+    missing = ~reached[:, center]
+    if correlated:
+        shared_weights = reached[~missing].all(dim=0).float()
+        picks = torch.multinomial(shared_weights, 1).expand(len(route_grid)).clone()
+        picks[missing] = center
+    else:
+        weights = reached.float()
+        weights[missing] = 0.0
+        weights[missing, center] = 1.0
+        picks = torch.multinomial(weights, 1).squeeze(1)
+    poses = route_grid[torch.arange(len(route_grid)), picks]
+    return NavigationConditioning(target_points=poses[:, :2], target_point_headings=poses[:, 2])
 
 
 @dataclass(frozen=True)
@@ -246,9 +309,9 @@ def encode_session_tensors(tensors: dict[str, torch.Tensor]) -> bytes:
     )
 
 
-def decode_session_tensors(blob: bytes | dict[str, torch.Tensor]) -> dict[str, torch.Tensor]:
+def decode_session_tensors(blob: bytes) -> dict[str, torch.Tensor]:
     """
-    Unpack a blob from encode_session_tensors into views of one copy, passing an older run's pickled dict through.
+    Unpack a blob from encode_session_tensors into views of one copy.
 
     Args:
         blob: the session cache's value.
@@ -256,8 +319,6 @@ def decode_session_tensors(blob: bytes | dict[str, torch.Tensor]) -> dict[str, t
     Returns:
         the tensors by name.
     """
-    if isinstance(blob, dict):
-        return blob
     header_size = int.from_bytes(blob[:8], "little")
     header = cast("list[tuple[str, str, tuple[int, ...]]]", pickle.loads(blob[8 : 8 + header_size]))
     buffer = bytearray(blob)
@@ -354,18 +415,38 @@ class TrainingDataset(TorchDataset[TrainingSample]):
         self.scene_uuids = scene_uuids
         self._has_box_annotations = has_box_annotations
         assert scene_uuids is None or len(scene_uuids) == len(scenes), "one uuid per scene"
-        self._dataset_name = ""
-        if hood_swap_config is not None and scenes:
-            dataset = scenes[0].scene_metadata.dataset
-            self._dataset_name = dataset
-            if dataset not in (*hood_swap_config.typed_datasets, *hood_swap_config.hoodless_datasets):
-                raise ValueError(
-                    f"hood_swap: dataset {dataset} is neither in typed_datasets nor in hoodless_datasets; add it to one",
-                )
+        self._dataset_name = scenes[0].scene_metadata.dataset if scenes else ""
+        if (
+            hood_swap_config is not None
+            and scenes
+            and self._dataset_name not in (*hood_swap_config.typed_datasets, *hood_swap_config.hoodless_datasets)
+        ):
+            raise ValueError(
+                f"hood_swap: dataset {self._dataset_name} is neither in typed_datasets nor in hoodless_datasets; "
+                "add it to one",
+            )
         self._target_point_distances_m = policy.policy_config.required_target_point_distances_m
+        self._target_point_longitudinal_correlated_noise = (
+            policy.policy_config.target_point_longitudinal_correlated_noise
+        )
+        noise_steps = round(
+            policy.policy_config.target_point_longitudinal_noise_max_m / _TARGET_POINT_ROUTE_GRID_STEP_M,
+        )
+        self._target_point_longitudinal_offsets_m = [
+            step * _TARGET_POINT_ROUTE_GRID_STEP_M for step in range(-noise_steps, noise_steps + 1)
+        ]
+        if noise_steps and self._target_point_distances_m:
+            LOG.info(
+                f"Sliding the target points along the route by up to "
+                f"{self._target_point_longitudinal_offsets_m[-1]:.1f} m either way",
+            )
+        else:
+            self._target_point_longitudinal_offsets_m = []
         self._permanent_cache = permanent_cache
         self._session_cache = session_cache
         self._session_tensor_names = policy.session_cache_names() if session_cache is not None else frozenset[str]()
+        if session_cache is not None and self._target_point_longitudinal_offsets_m:
+            self._session_tensor_names |= {_TARGET_POINT_ROUTE_GRID}
         self.log_names: list[str] = []
         self._startup_num_workers = startup_num_workers
         # The lazy sequence's log name per scene position; scene.log_name would parse every modality schema of its log dir.
@@ -381,11 +462,6 @@ class TrainingDataset(TorchDataset[TrainingSample]):
             LOG.info(
                 f"Reading {sorted(permanent_cache.tensor_names)} from the cache store",
             )
-            undeclared_tensor_names = declared_tensor_names - permanent_cache.tensor_names
-            if undeclared_tensor_names:
-                LOG.warning(
-                    f"The store is missing declared tensors {sorted(undeclared_tensor_names)}; they are built live",
-                )
             if check_scene_coverage:
                 self._check_scene_coverage(permanent_cache, verify_store_coverage)
             else:
@@ -509,13 +585,27 @@ class TrainingDataset(TorchDataset[TrainingSample]):
 
     @override
     def __getitem__(self, idx: int) -> TrainingSample:
+        """Build one sample, serving another one where the scene has no label (MissingEgoStatesError)."""
+        for _ in range(_MAX_SUBSTITUTES):
+            sample = self._labeled_sample(idx)
+            if sample is not None:
+                return sample
+            idx = (idx + _SUBSTITUTE_STRIDE) % len(self)
+        raise RuntimeError(f"{_MAX_SUBSTITUTES} samples in a row of {self._dataset_name} have no label")
+
+    def _labeled_sample(self, idx: int) -> TrainingSample | None:
+        """The sample at a position, or None where its scene has no label."""
+        try:
+            return self._build_sample(idx)
+        except MissingEgoStatesError as error:
+            LOG.warning(
+                f"Scene {self._scene_at(idx)[1]} of {self._dataset_name} has no label, serving another: {error}",
+            )
+            return None
+
+    def _build_sample(self, idx: int) -> TrainingSample:
         """Build one sample from the caches, reading the scene only for tensors they miss."""
-        if self.scene_uuids is None:
-            scene: SceneAPI = self.scenes[idx]
-            scene_uuid = scene.scene_uuid
-        else:
-            scene = cast(SceneAPI, _SceneHandle(self._source_index, idx, self.scenes))
-            scene_uuid = str(uuid.UUID(bytes=self.scene_uuids[idx].tobytes()))
+        scene, scene_uuid = self._scene_at(idx)
         if self._scene_log_names is None:
             log_name = scene.log_name if self._permanent_cache is not None or self._hood_swap_config else ""
         else:
@@ -528,24 +618,44 @@ class TrainingDataset(TorchDataset[TrainingSample]):
         # One entry per scene holding every session tensor: one lookup on a hit, one write on a miss.
         session_tensors: dict[str, torch.Tensor] | None = None
         if self._session_cache is not None:
-            blob = cast("bytes | dict[str, torch.Tensor] | None", self._session_cache.get(scene_uuid))
+            blob = cast("bytes | None", self._session_cache.get(scene_uuid))
             session_tensors = None if blob is None else decode_session_tensors(blob)
         cached_tensors = permanent_tensors | (session_tensors or {})
+        route_grid: torch.Tensor | None = None
+        if self._target_point_longitudinal_offsets_m:
+            route_grid = cached_tensors.get(_TARGET_POINT_ROUTE_GRID)
+            if route_grid is None:
+                route_grid = _target_point_route_grid(
+                    scene,
+                    self._target_point_distances_m,
+                    self._target_point_longitudinal_offsets_m,
+                )
+        if route_grid is not None:
+            navigation = _slid_navigation(route_grid, self._target_point_longitudinal_correlated_noise)
+        elif "target_points" in cached_tensors:
+            navigation = NavigationConditioning(
+                target_points=cached_tensors["target_points"],
+                target_point_headings=cached_tensors["target_point_headings"],
+            )
+        else:
+            # A point past the route's end is NaN, which the policy reads like a dropped point.
+            navigation = NavigationConditioning.from_scene(
+                scene,
+                self._target_point_distances_m,
+                nan_past_route_end=True,
+            )
         sample = TrainingSample(
             scene_apis=[scene],
             features=self._policy.build_features(scene, cached_tensors),
             labels=self._policy.build_labels(scene, cached_tensors),
-            navigation=NavigationConditioning(
-                target_points=cached_tensors["target_points"],
-                target_point_headings=cached_tensors["target_point_headings"],
-            )
-            if "target_points" in cached_tensors
-            else NavigationConditioning.from_scene(scene, self._target_point_distances_m),
+            navigation=navigation,
             source_indices=torch.tensor([self._source_index]),
             vehicle_types=torch.tensor([self._vehicle_type(scene, self._dataset_name, log_name)]),
         )
         if self._session_cache is not None and session_tensors is None:
             built_tensors = sample.features.as_dict() | sample.labels.as_dict() | sample.navigation.as_dict()
+            if route_grid is not None:
+                built_tensors[_TARGET_POINT_ROUTE_GRID] = route_grid
             # A locked shard skips this write; the next epoch builds the tensors again.
             self._session_cache.set(
                 scene_uuid,
@@ -560,9 +670,22 @@ class TrainingDataset(TorchDataset[TrainingSample]):
             )
         return sample
 
+    def _scene_at(self, idx: int) -> tuple[SceneAPI, str]:
+        """The scene at a position, built only on access where the uuids are known, and its uuid."""
+        if self.scene_uuids is None:
+            scene: SceneAPI = self.scenes[idx]
+            return scene, scene.scene_uuid
+        return (
+            cast(SceneAPI, _SceneHandle(self._source_index, idx, self.scenes)),
+            str(uuid.UUID(bytes=self.scene_uuids[idx].tobytes())),
+        )
+
     def fill_session_cache(self, first_index: int, end_index: int) -> int:
         """
-        Build the samples in a range whose session tensors the session cache lacks, which stores them.
+        Store the session tensors of the samples in a range the session cache lacks, from the scene alone.
+
+        The policy builds them without the store (see AbstractPolicy.build_session_tensors), so the fill reads neither
+        the store nor the sensors.
 
         Args:
             first_index: the first sample index
@@ -574,11 +697,23 @@ class TrainingDataset(TorchDataset[TrainingSample]):
         assert self._session_cache is not None, "no session cache to fill"
         built_samples = 0
         for idx in range(first_index, end_index):
-            if self.scene_uuids is None:
-                scene_uuid = self.scenes[idx].scene_uuid
-            else:
-                scene_uuid = str(uuid.UUID(bytes=self.scene_uuids[idx].tobytes()))
-            if scene_uuid not in self._session_cache:
-                self[idx]
-                built_samples += 1
+            scene, scene_uuid = self._scene_at(idx)
+            if scene_uuid in self._session_cache:
+                continue
+            try:
+                tensors = self._policy.build_session_tensors(scene, {})
+                if self._target_point_longitudinal_offsets_m:
+                    tensors[_TARGET_POINT_ROUTE_GRID] = _target_point_route_grid(
+                        scene,
+                        self._target_point_distances_m,
+                        self._target_point_longitudinal_offsets_m,
+                    )
+            except MissingEgoStatesError as error:
+                LOG.warning(
+                    f"Session cache: scene {scene_uuid} of {self._dataset_name} has no label, left out: {error}",
+                )
+                continue
+            # A locked shard skips this write; the training builds the tensors again.
+            self._session_cache.set(scene_uuid, encode_session_tensors(tensors), retry=False)
+            built_samples += 1
         return built_samples

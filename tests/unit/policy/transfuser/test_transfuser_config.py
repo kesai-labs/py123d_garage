@@ -13,37 +13,19 @@ import yaml
 from py123d_garage.api.abstract_policy import AbstractPolicy
 from py123d_garage.api.abstract_policy_config import uniform_offsets_us
 from py123d_garage.common.config_help import build_from_string, load_config
-from py123d_garage.config.presets.training.latent_transfuser import pretrain as latent_transfuser_pretrain
-from py123d_garage.config.schema.policy.policy_config import PolicyConfig
-from py123d_garage.config.schema.policy.transfuser_config import (
+from py123d_garage.config.presets.training.latent_transfuser import resnet34 as latent_transfuser_resnet34
+from py123d_garage.config.schema.policy.base_bev_config import (
     BevSemanticConfig,
-    BoxDetectionConfig,
     CameraConfig,
+    CenterNetConfig,
+    DetrConfig,
     LidarConfig,
     PlanningConfig,
-    TransfuserConfig,
 )
+from py123d_garage.config.schema.policy.policy_config import PolicyConfig
+from py123d_garage.config.schema.policy.transfuser_config import TransfuserConfig
 from py123d_garage.config.schema.training.training_config import TrainingConfig
 from py123d_garage.py123d_help.misc import FRONT_CAMERAS
-
-
-def test_default_bev_geometry_is_forward_biased() -> None:
-    config = TransfuserConfig(
-        trajectory_offsets_us=uniform_offsets_us(500_000, 4_000_000),
-        required_target_point_distances_m=[45.0],
-    )
-    assert (
-        config.lidar_config.bev_width_pixel,
-        config.lidar_config.bev_height_pixel,
-    ) == (384, 320)
-    assert (
-        config.lidar_config.lidar_bev_grid_cols,
-        config.lidar_config.lidar_bev_grid_rows,
-    ) == (12, 10)
-    assert (
-        config.camera_config.img_horz_anchors,
-        config.camera_config.img_vert_anchors,
-    ) == (32, 8)
 
 
 def _config(**overrides: object) -> TransfuserConfig:
@@ -89,7 +71,7 @@ def test_signature_tracks_the_past_camera_row_and_the_map_z_gate() -> None:
         camera_config=CameraConfig(input_cameras=FRONT_CAMERAS, past_camera_offset_us=1_000_000),
     )
     gated = _config(bev_semantic_config=BevSemanticConfig(map_z_gate_m=3.0))
-    for changed, tensor_name in ((one_past_row, "camera_feature"), (gated, "bev_semantic")):
+    for changed, tensor_name in ((one_past_row, "camera_feature"), (gated, "bev_semantic_wide")):
         signature = build_from_string(PolicyConfig(transfuser_config=changed), AbstractPolicy).cache_signature("nuplan")
         assert signature[tensor_name] != reference[tensor_name]
 
@@ -117,7 +99,8 @@ def test_loss_weights_zero_for_disabled_heads() -> None:
         trajectory_offsets_us=uniform_offsets_us(500_000, 4_000_000),
         required_target_point_distances_m=[45.0],
         bev_semantic_config=BevSemanticConfig(use_bev_semantic=False),
-        box_detection_config=BoxDetectionConfig(detect_boxes=False),
+        box_detection_config=CenterNetConfig(detect_boxes=False),
+        image_detr_config=DetrConfig(use_detr=False),
         planning_config=PlanningConfig(use_planning_decoder=True),
         lidar_config=LidarConfig(),
     )
@@ -134,7 +117,7 @@ def test_box_velocity_is_an_explicit_switch() -> None:
     config = TransfuserConfig(
         trajectory_offsets_us=uniform_offsets_us(500_000, 4_000_000),
         required_target_point_distances_m=[45.0],
-        box_detection_config=BoxDetectionConfig(predict_box_velocity=True),
+        box_detection_config=CenterNetConfig(predict_box_velocity=True),
         lidar_config=LidarConfig(
             lidar_interval_us=100_000,
             lidar_horizon_us=200_000,
@@ -146,7 +129,7 @@ def test_box_velocity_is_an_explicit_switch() -> None:
         TransfuserConfig(
             trajectory_offsets_us=uniform_offsets_us(500_000, 4_000_000),
             required_target_point_distances_m=[45.0],
-            box_detection_config=BoxDetectionConfig(predict_box_velocity=True),
+            box_detection_config=CenterNetConfig(predict_box_velocity=True),
             lidar_config=LidarConfig(),
         )
 
@@ -182,7 +165,7 @@ def test_sweep_window_sets_the_required_history() -> None:
     assert config.required_past_lidar_interval_us == 100_000
 
 
-_PRETRAIN_PRESET = "py123d_garage.config.presets.training.latent_transfuser:pretrain"
+_PRESET = "py123d_garage.config.presets.training.latent_transfuser:resnet34"
 
 
 @pytest.fixture(autouse=True)
@@ -194,39 +177,39 @@ def _load_training(overrides: list[str] | None = None) -> TrainingConfig:
     return load_config(
         TrainingConfig,
         "train",
-        args=[f"training={_PRETRAIN_PRESET}", *(overrides or [])],
+        args=[f"training={_PRESET}", *(overrides or [])],
     )
 
 
 def test_loaded_policy_config_is_the_dataclass() -> None:
     """The loaded policy_config.transfuser_config node round-trips to the exact preset dataclass."""
     assert (
-        _load_training().policy_config.transfuser_config == latent_transfuser_pretrain().policy_config.transfuser_config
+        _load_training().policy_config.transfuser_config == latent_transfuser_resnet34().policy_config.transfuser_config
     )
 
 
-@pytest.mark.parametrize(
-    "override",
-    [
-        "policy_config.transfuser_config.planning_config.use_planning_decoder=false",
-        "policy_config.transfuser_config.bev_semantic_config.use_bev_semantic=false",
-        "policy_config.transfuser_config.box_detection_config.detect_boxes=false",
-        "policy_config.transfuser_config.backbone_config.freeze_backbone=true",
-        "policy_config.transfuser_config.planning_conditioning_config.use_velocity=false",
-        "policy_config.transfuser_config.backbone_config.latent=true",
-        "policy_config.transfuser_config.lidar_config.bev_pixels_per_meter=2.0",
-        "policy_config.transfuser_config.lidar_config.bev_min_x_m=-32",
-        "policy_config.transfuser_config.lidar_config.bev_max_x_m=32",
-        "policy_config.transfuser_config.lidar_config.bev_min_y_m=-32",
-        "policy_config.transfuser_config.lidar_config.bev_max_y_m=32",
-        "policy_config.transfuser_config.planning_config.flow_config.num_inference_steps=4",
-    ],
-)
-def test_e2e_overrides_load(override: str) -> None:
-    """Every policy override the e2e workflow passes must resolve at load time."""
-    config = _load_training(overrides=[override])
-    key, _, value = override.partition("=")
-    node: object = config
-    for part in key.split("."):
-        node = getattr(node, part)
-    assert node == yaml.safe_load(value)
+_E2E_OVERRIDES = [
+    "policy_config.transfuser_config.planning_config.use_planning_decoder=false",
+    "policy_config.transfuser_config.bev_semantic_config.use_bev_semantic=false",
+    "policy_config.transfuser_config.image_detr_config.use_detr=false",
+    "policy_config.transfuser_config.bev_encoder_config.freeze_bev_encoder_after_epochs=0",
+    "policy_config.transfuser_config.planning_conditioning_config.use_speed_scalar=false",
+    "policy_config.transfuser_config.bev_encoder_config.latent=true",
+    "policy_config.transfuser_config.lidar_config.bev_pixels_per_meter=2.0",
+    "policy_config.transfuser_config.lidar_config.bev_min_x_m=-32",
+    "policy_config.transfuser_config.lidar_config.bev_max_x_m=32",
+    "policy_config.transfuser_config.lidar_config.bev_min_y_m=-32",
+    "policy_config.transfuser_config.lidar_config.bev_max_y_m=32",
+    "policy_config.transfuser_config.planning_config.flow_config.num_inference_steps=4",
+]
+
+
+def test_e2e_overrides_load() -> None:
+    """Every policy override the e2e workflow passes must resolve at load time, in one load."""
+    config = _load_training(overrides=_E2E_OVERRIDES)
+    for override in _E2E_OVERRIDES:
+        key, _, value = override.partition("=")
+        node: object = config
+        for part in key.split("."):
+            node = getattr(node, part)
+        assert node == yaml.safe_load(value), override

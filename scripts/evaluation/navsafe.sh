@@ -12,10 +12,10 @@ cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 : "${NAVSAFE_DATA_ROOT:?set NAVSAFE_DATA_ROOT to the NavSafe download, with full_test, asset and gait_bank}"
 NAVSAFE_DATA_ROOT="$(realpath "${NAVSAFE_DATA_ROOT}")"
 
-# Declare input and output directories relative to py123d_garage; the checkpoint defaults to seed 0 of the newest posttrain run
-_posttrain_run_dirs=(outputs/training/all/*/posttrain/)
-_posttrain_checkpoint_files=("${_posttrain_run_dirs[-1]%/}"/model_0_*.pth)
-_checkpoint_file="$(realpath "${CHECKPOINT_FILE:-${_posttrain_checkpoint_files[-1]}}")"
+# Declare input and output directories relative to py123d_garage; the checkpoint defaults to seed 0 of the last epoch of the newest training run
+_run_dirs=(outputs/training/all/*/)
+_checkpoint_files=("${_run_dirs[-1]%/}"/model_0_*.pth)
+_checkpoint_file="$(realpath "${CHECKPOINT_FILE:-${_checkpoint_files[-1]}}")"
 [[ -f "${_checkpoint_file}" ]] || { echo "missing ${_checkpoint_file}" >&2; exit 1; }
 _out_dir="$(realpath -m "${OUTPUT_DIR:-outputs/evaluation/navsafe/$(date +%F_%H-%M-%S)}")"
 # GPU indices as nvidia-smi lists them, and lanes of the sweep on each: a lane is a renderer and one episode at a time.
@@ -26,6 +26,10 @@ for _gpu in "${_gpus[@]}"; do
 		_lane_gpus+=("${_gpu}")
 	done
 done
+# The cores split evenly over the lanes; uncapped, every lane's torch and numpy spawned a thread per core.
+_threads=$(($(nproc) / ${#_lane_gpus[@]}))
+_threads=$((_threads > 0 ? _threads : 1))
+export OMP_NUM_THREADS="${_threads}" MKL_NUM_THREADS="${_threads}" OPENBLAS_NUM_THREADS="${_threads}"
 _navsafe_root="${PWD}/lib/navsafe/navsafe"
 mkdir -p "${_out_dir}/renderer_logs"
 
@@ -37,6 +41,10 @@ NAVSAFE_PYTHON="${_navsafe_root}/.venv/bin/python"
 NAVSAFE_OUT_ROOT="${_out_dir}"
 NAVSAFE_EVAL_SEED="${EVAL_SEED:-0}"
 export PY123D_GARAGE_PYTHON PY123D_GARAGE_SRC NAVSAFE_DATA_ROOT NAVSAFE_PYTHON NAVSAFE_OUT_ROOT NAVSAFE_EVAL_SEED
+# With TARGET_POINTS=1 the policy reads target points on the route that the scenario's full nuPlan log drove.
+if [[ "${TARGET_POINTS:-0}" == 1 ]]; then
+	export PY123D_GARAGE_NAVSAFE_EGO_ROUTES="${PWD}/lib/navsafe/tools/ego_routes.npz"
+fi
 
 # Without RENDERER_SQSH, NavSafe starts a docker renderer per scenario (needs NGC_ENV_FILE). With the NRE image's
 # enroot .sqsh file, each lane gets one renderer for all scenarios, an srun step of this Slurm job through pyxis.
@@ -66,25 +74,12 @@ if [[ -n "${RENDERER_SQSH:-}" ]]; then
 	done
 fi
 
-# NavSafe renders the cameras every 0.1 s step, but the policy reads them only when it plans: at frames 0 and 5 of the
-# 8 warm-up frames, then every 5th frame from the hand-off at frame 8. The renderer skips the other steps and serves
-# the last frame again. Set NUREC_GRPC_RENDER_STEPS empty to render every step.
-export NUREC_GRPC_RENDER_STEPS="${NUREC_GRPC_RENDER_STEPS-0,5,$(seq -s, 8 5 1210)}"
-
-# Isaac Sim keeps the GPU driver's shader cache in its environment (kit/cache/nv_shadercache). At the driver's 4 GB
-# limit, concurrent episodes evict each other's ray-tracing pipelines and every start recompiles them for minutes.
-export __GL_SHADER_DISK_CACHE_SIZE=100000000000 __GL_SHADER_DISK_CACHE_SKIP_CLEANUP=1
-
 # Run the lanes, each on every n-th scenario of the sweep: the 280 bundles, edited where their frozen recipe inserts
 # actors, with NavSafe's protocol (semi-reactive traffic, LQR tracking, 2 Hz replanning, contact ends the episode).
 _lane_pids=()
 for _lane in "${!_lane_gpus[@]}"; do
 	(
 		export NAVSAFE_SHARD="${_lane}/${#_lane_gpus[@]}" NAVSAFE_GPU="${_lane_gpus[${_lane}]}"
-		# The libGLU that setup_navsafe.sh unpacks on hosts that lack it.
-		if [[ -d "${PWD}/lib/navsafe/runtime/libglu" ]]; then
-			export LD_LIBRARY_PATH="${PWD}/lib/navsafe/runtime/libglu/usr/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}"
-		fi
 		if [[ -n "${RENDERER_SQSH:-}" ]]; then
 			export NAVSAFE_RENDERER=existing NUREC_GRPC_HOST=127.0.0.1 NUREC_GRPC_PORT=$((8080 + _lane))
 			# The renderer indexes every bundle before it opens its port.

@@ -1,33 +1,35 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright (c) 2026 KE:SAI
 
-"""The evaluated policy from its checkpoints: one policy, or the ensemble averaging several of one recipe."""
+"""The evaluated policy from its checkpoint."""
 
 from __future__ import annotations
 
 from typing import cast
 
 from py123d_garage.api.abstract_policy import AbstractPolicy, AnyPolicy
-from py123d_garage.api.ensemble_policy import EnsemblePolicy
 from py123d_garage.common.config_help import build_from_string
 from py123d_garage.config.schema.policy.policy_config import EvaluationPolicyConfig
 
 
 def build_evaluation_policy(policy_config: EvaluationPolicyConfig) -> AnyPolicy:
     """
-    The policy of the config with its checkpoint loaded, or the ensemble of them when several checkpoints are given.
+    The policy of the config with its checkpoint loaded.
 
     Args:
-        policy_config: the evaluated policy; each checkpoint loads into its own copy of the policy.
+        policy_config: the evaluated policy and its one checkpoint.
 
     Returns:
         the initialized policy, on the CPU.
+
+    Raises:
+        ValueError: unless exactly one checkpoint is given; ensembles are left to downstream code.
     """
-    members: list[AnyPolicy] = []
-    for checkpoint_file in policy_config.evaluation_checkpoint_files:
-        member = cast(AnyPolicy, build_from_string(policy_config, AbstractPolicy))
-        member.initialize(checkpoint_file)
-        members.append(member)
-    if len(members) == 1:
-        return members[0]
-    return EnsemblePolicy(members)
+    checkpoint_files = policy_config.evaluation_checkpoint_files
+    if len(checkpoint_files) != 1:
+        raise ValueError(
+            f"evaluation takes one checkpoint, got {len(checkpoint_files)}; ensembles are left to downstream code.",
+        )
+    policy = cast(AnyPolicy, build_from_string(policy_config, AbstractPolicy))
+    policy.initialize(checkpoint_files[0])
+    return policy

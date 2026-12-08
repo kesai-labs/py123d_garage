@@ -11,7 +11,7 @@ import jaxtyping as jt
 import numpy as np
 import numpy.typing as npt
 from py123d.api import SceneAPI
-from py123d.datatypes import CameraID, LidarID
+from py123d.datatypes import CameraID, EgoStateSE3, LidarID
 from py123d.datatypes.sensors.base_camera import BaseCameraMetadata
 from py123d.geometry import PoseSE2
 from py123d.geometry.transform import (
@@ -19,7 +19,7 @@ from py123d.geometry.transform import (
     rel_to_abs_points_2d_array,
 )
 
-from py123d_garage.py123d_help.scene_readers.ego_state import interpolate_ego_se2_at
+from py123d_garage.py123d_help.scene_readers.ego_state import anchor_ego_state_se3, interpolate_ego_se2_at
 from py123d_garage.py123d_help.scene_readers.synchronization import (
     TimestampedSample,
     _sample_past_stream,
@@ -50,6 +50,10 @@ class LidarSweep(TimestampedSample, Protocol):
     def xyz(self) -> jt.Float32[npt.NDArray[np.float32], "num_points 3"]:
         """The sweep's points in the sensor frame."""
         ...
+
+
+# A sweep may be stamped this far past the last logged ego state and still take that state's pose.
+_ANCHOR_SWEEP_TOLERANCE_US = 100_000
 
 
 def lidar_at_timestamp(
@@ -149,15 +153,45 @@ def sample_lidar_stack(
     return [anchor, *(sweep for sweep in past_sweeps if sweep is not None)]
 
 
+def sweep_in_anchor_frame(
+    scene_api: SceneAPI,
+    sweep: LidarSweep,
+    anchor_ego_state: EgoStateSE3,
+) -> jt.Float32[npt.NDArray[np.float32], "num_points 3"]:
+    """
+    One sweep's points moved into the anchor's rear-axle frame by the SE2 ego motion between its time and the anchor's.
+
+    Args:
+        scene_api: scene interface anchored at the current frame
+        sweep: the sweep, its points in the ego frame at its own time
+        anchor_ego_state: the ego state at the anchor time
+
+    Returns:
+        the points in the anchor ego frame; a sweep stamped with the anchor time stays as it is
+    """
+    if sweep.timestamp.time_us == anchor_ego_state.timestamp.time_us:
+        return sweep.xyz
+    pose_se2 = interpolate_ego_se2_at(
+        scene_api,
+        np.array([sweep.timestamp.time_us], dtype=np.int64),
+        boundary_tolerance_us=_ANCHOR_SWEEP_TOLERANCE_US,
+    )[0]
+    sweep_in_anchor = abs_to_rel_se2(anchor_ego_state.rear_axle_se2, PoseSE2.from_array(pose_se2))
+    moved = sweep.xyz.copy()
+    moved[:, :2] = rel_to_abs_points_2d_array(sweep_in_anchor, moved[:, :2].astype(np.float64))
+    return moved
+
+
 def accumulate_lidar_in_anchor_frame(
     scene_api: SceneAPI,
     horizon_us: int,
     interval_us: int | None,
 ) -> jt.Float32[npt.NDArray[np.float32], "num_points 3"]:
     """
-    The LiDAR stack concatenated into one cloud, past sweeps moved into the anchor frame.
+    The LiDAR stack concatenated into one cloud, every sweep moved into the ego frame at the scene's anchor time.
 
-    The correction is the SE2 ego motion between sweeps; roll, pitch, height and in-sweep motion are not modelled.
+    The correction is the SE2 ego motion between a sweep's time and the anchor time; roll, pitch, height and
+    in-sweep motion are not modelled. A sweep stamped with the anchor time stays as it is.
 
     Args:
         scene_api: scene interface anchored at the current frame
@@ -165,26 +199,31 @@ def accumulate_lidar_in_anchor_frame(
         interval_us: spacing of the stacked sweeps
 
     Returns:
-        the anchor sweep followed by the corrected past sweeps, in the anchor ego frame
+        the anchor sweep followed by the past sweeps, in the anchor ego frame
     """
     sweeps = sample_lidar_stack(scene_api, horizon_us, interval_us)
-    if len(sweeps) == 1:
-        return sweeps[0].xyz
-
-    timestamps_us = np.array([sweep.timestamp.time_us for sweep in sweeps], dtype=np.int64)
+    anchor_ego_state = anchor_ego_state_se3(scene_api)
+    anchor_se2 = anchor_ego_state.rear_axle_se2
+    moved = [sweep for sweep in sweeps if sweep.timestamp.time_us != anchor_ego_state.timestamp.time_us]
+    if not moved:
+        return np.concatenate([sweep.xyz for sweep in sweeps], axis=0)
     poses_se2 = interpolate_ego_se2_at(
         scene_api,
-        timestamps_us,
-        boundary_tolerance_us=(interval_us or 0) // 2,
+        np.array([sweep.timestamp.time_us for sweep in moved], dtype=np.int64),
+        boundary_tolerance_us=max((interval_us or 0) // 2, _ANCHOR_SWEEP_TOLERANCE_US),
     )
-    anchor_se2 = PoseSE2.from_array(poses_se2[0])
+    pose_by_sweep = {id(sweep): pose_se2 for sweep, pose_se2 in zip(moved, poses_se2, strict=True)}
 
-    points: list[jt.Float32[npt.NDArray[np.float32], "num_points 3"]] = [sweeps[0].xyz]
-    for sweep, pose_se2 in zip(sweeps[1:], poses_se2[1:], strict=True):
-        past_in_anchor = abs_to_rel_se2(anchor_se2, PoseSE2.from_array(pose_se2))
+    points: list[jt.Float32[npt.NDArray[np.float32], "num_points 3"]] = []
+    for sweep in sweeps:
+        pose_se2 = pose_by_sweep.get(id(sweep))
+        if pose_se2 is None:
+            points.append(sweep.xyz)
+            continue
+        sweep_in_anchor = abs_to_rel_se2(anchor_se2, PoseSE2.from_array(pose_se2))
         corrected = sweep.xyz.copy()
         corrected[:, :2] = rel_to_abs_points_2d_array(
-            past_in_anchor,
+            sweep_in_anchor,
             corrected[:, :2].astype(np.float64),
         )
         points.append(corrected)

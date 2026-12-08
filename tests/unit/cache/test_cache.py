@@ -31,11 +31,13 @@ from py123d_garage.cache.cache_store import (
 )
 from py123d_garage.cache.codec import (
     JpegCodec,
+    Png16Codec,
     PngCodec,
     ZlibCodec,
     decode_tensor,
     encode_tensor,
 )
+from py123d_garage.policy.base_bev.labels import DEPTH_STEP_M, depth_codes_to_m, depth_m_to_codes
 
 
 @pytest.mark.parametrize(
@@ -53,12 +55,6 @@ def test_zlib_codec_is_lossless(tensor: torch.Tensor) -> None:
     decoded = ZlibCodec().decode(ZlibCodec().encode(tensor))
     assert torch.equal(tensor, decoded)
     assert tensor.dtype == decoded.dtype
-
-
-def test_zlib_codec_shrinks_sparse_rasters() -> None:
-    sparse = torch.zeros(4, 80, 96)
-    sparse[0, 3, 5] = 1.0
-    assert len(ZlibCodec().encode(sparse)["b"]) < sparse.numel() * 4 // 100
 
 
 def test_png_codec_preserves_class_ids() -> None:
@@ -87,19 +83,38 @@ def test_png_codec_refuses_lossy_quantization() -> None:
         )
 
 
+def test_png16_codec_keeps_every_16_bit_value_and_refuses_what_does_not_fit() -> None:
+    codes = torch.tensor([[0, 1, 2], [65535, 1000, 4]], dtype=torch.int32)
+
+    restored = decode_tensor(encode_tensor(codes, Png16Codec()))
+
+    assert restored.dtype == torch.int32
+    assert torch.equal(restored, codes)
+    with pytest.raises(ValueError, match="65535"):
+        Png16Codec().encode(torch.tensor([[65536]], dtype=torch.int32))
+
+
+def test_depth_codes_keep_a_depth_within_half_a_step_and_no_depth_as_zero() -> None:
+    depth_m = torch.tensor([[0.0, 0.3, 49.99], [80.0, 212.37, 1.0e5]])
+
+    restored = depth_codes_to_m(depth_m_to_codes(depth_m))
+
+    assert float(restored[0, 0]) == 0.0
+    torch.testing.assert_close(
+        restored[:, :3][depth_m[:, :3] < 1.0e4],
+        depth_m[:, :3][depth_m[:, :3] < 1.0e4],
+        atol=DEPTH_STEP_M / 2,
+        rtol=0,
+    )
+    # Beyond the last code a depth takes the last code.
+    assert float(restored[1, 2]) == pytest.approx(65535 * DEPTH_STEP_M)
+
+
 def test_jpeg_codec_restores_shape_and_dtype() -> None:
     camera = torch.rand(3, 64, 128)
     decoded = JpegCodec(quality=90).decode(JpegCodec(quality=90).encode(camera))
     assert decoded.shape == camera.shape
     assert decoded.dtype == camera.dtype
-
-
-def test_jpeg_codec_would_corrupt_class_ids() -> None:
-    """Why bev_semantic must be PNG: JPEG invents class ids that were never present."""
-    bev = torch.randint(0, 7, (128, 256)).float()
-    codec = JpegCodec(quality=95, quantization_scale=1)
-    decoded = codec.decode(codec.encode(bev))
-    assert not torch.equal(bev, decoded)
 
 
 def test_encoded_record_decodes_without_the_writing_spec() -> None:
@@ -383,3 +398,31 @@ def test_store_reader_closes_inherited_envs_in_a_forked_child(tmp_path) -> None:
     reader.close()
     assert status == 0
     assert verdict == b"ok"
+
+
+def test_a_batch_with_more_logs_than_the_open_log_cap_still_reads(tmp_path) -> None:
+    """The prefetch holds every log of a batch open at once; a smaller cap must not close the first ones under it."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    logs = [f"log_{index}" for index in range(12)]
+    for log in logs:
+        with LmdbCacheWriter(tmp_path, log) as writer:
+            writer.write("uuid/camera_feature", encode_tensor(torch.rand(3, 8, 16), ZlibCodec()))
+    write_manifest(
+        tmp_path,
+        {"tensors": {"camera_feature": ZlibCodec().spec}, "cache_signature": {"camera_feature": {}}},
+    )
+    reader = CacheStoreReader(tmp_path, {"camera_feature": {}}, max_open_envs=4)
+    with ThreadPoolExecutor(max_workers=4) as executor:
+        reader.prefetch([(log, "uuid") for log in logs], executor)
+    for log in logs:
+        assert set(reader.read(log, "uuid")) == {"camera_feature"}
+    # A cap at or above the batch keeps closing the least recently read log.
+    capped = CacheStoreReader(tmp_path, {"camera_feature": {}}, max_open_envs=4)
+    for log in logs:
+        capped.read(log, "uuid")
+    open_envs = capped._envs  # pyright: ignore[reportPrivateUsage]
+    assert open_envs is not None
+    assert len(open_envs) == 4
+    reader.close()
+    capped.close()

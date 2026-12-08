@@ -1,0 +1,82 @@
+diff --git a/OdysseyBenchmark/odyssey_runtime/launch.py b/OdysseyBenchmark/odyssey_runtime/launch.py
+index 9cb763c..c1ad4e7 100644
+--- a/OdysseyBenchmark/odyssey_runtime/launch.py
++++ b/OdysseyBenchmark/odyssey_runtime/launch.py
+@@ -30,7 +30,7 @@ SCORER = 'odyssey_benchmark.scorer'
+ USER_ENV = frozenset('ODYSSEY_' + name for name in (
+     'ROOT', 'RUNTIME_ROOT', 'SIM_PY', 'FIXER_PY', 'FIXER_ROOT', 'FIXER_EMPTY_CACHE', 'ZOO_ROOT',
+     'MODELS_ROOT', 'SCENES_ROOT', 'MAP_SLOTS', 'PLANNER_PY', 'PLAN_WAIT_TIMEOUT_S', 'FIXER_START_TIMEOUT_S',
+-    'SAVE_PRE_RESTORE'))
++    'SAVE_PRE_RESTORE', 'RENDER_EVERY', 'RENDER_MIN_SIZE'))
+ #: ODYSSEY_* variables this launcher sets for every run (a value in the shell is replaced).
+ LAUNCHER_ENV = frozenset('ODYSSEY_' + name for name in (
+     'ROOT', 'ZOO_ROOT', 'RUNTIME_PROFILE', 'RUNTIME_OUTPUT', 'PLANNER', 'PLANNER_PY', 'PLANNER_REPO',
+@@ -173,6 +173,7 @@ def build_run(root, profile_path, scene, react, max_steps, gpu, output,
+         plc_rule='plc', tl_set=TL_SET, tlc_timetable_sets_dir=str(TL_SETS_DIR))
+     if max_steps is not None:
+         options['max_step'] = max_steps + 1
++    options['render_every'] = env.get('ODYSSEY_RENDER_EVERY', '1')
+     if react == 'r':
+         options.update(agent_policy='nuplan_idm_policy', agent_navigation='trajectory_navigation')
+         if scene in SPAWN_GATE_OFF:
+diff --git a/OdysseyBenchmark/odyssey_runtime/session.py b/OdysseyBenchmark/odyssey_runtime/session.py
+index 04ed6fc..a280dc1 100644
+--- a/OdysseyBenchmark/odyssey_runtime/session.py
++++ b/OdysseyBenchmark/odyssey_runtime/session.py
+@@ -58,6 +58,9 @@ class RuntimeSession:
+         self.images = {}
+         self.image_paths = {}
+         self.image_step = None
++        self.render_every = int(os.environ.get("ODYSSEY_RENDER_EVERY", "1"))
++        self.last_images = {}
++        self.last_image_paths = {}
+         self.response = None
+         self.episode = None
+         self.closed = False
+@@ -118,6 +121,10 @@ class RuntimeSession:
+         start = time.perf_counter()
+         if abs(sim_dt - self.profile.dt) > 1e-9:
+             raise ValueError("world cadence differs from model profile")
++        if self.image_step != step and step % self.render_every and self.last_images:
++            self.images = dict(self.last_images)
++            self.image_paths = dict(self.last_image_paths)
++            self.image_step = step
+         if self.image_step != step or set(self.images) != set(self.profile.cameras):
+             raise ValueError("camera batch missing or from another step")
+         if step == 0:
+@@ -176,6 +183,8 @@ class RuntimeSession:
+         }
+         self.previous_start = start
+         self.timings.write(json.dumps(row) + "\n")
++        self.last_images = dict(self.images)
++        self.last_image_paths = dict(self.image_paths)
+         self.images.clear()
+         self.image_paths.clear()
+ 
+diff --git a/OdysseyRenderer/odyssey_renderer/omnire/engine.py b/OdysseyRenderer/odyssey_renderer/omnire/engine.py
+index 922dac7..95bffba 100644
+--- a/OdysseyRenderer/odyssey_renderer/omnire/engine.py
++++ b/OdysseyRenderer/odyssey_renderer/omnire/engine.py
+@@ -569,13 +569,18 @@ class OmniReRenderEngine(MTGSRenderEngine):
+             index = names.index(name)
+             h, w = int(camera["height"]), int(camera["width"])
+             intrinsic = np.asarray(camera["intrinsic"], dtype=np.float64)
+-            if self.render_scale != 1.0:
++            scale = self.render_scale
++            min_size = os.environ.get("ODYSSEY_RENDER_MIN_SIZE", "")
++            if min_size:
++                min_w, min_h = (int(v) for v in min_size.split("x"))
++                scale = min(1.0, max(min_w / w, min_h / h))
++            if scale != 1.0:
+                 # Exactly the viewer's convention (omnire_render_only.base_view): size is
+                 # round(original * s), K is K * s and then K[2,2] = 1. The viewer applies no
+                 # half-pixel correction either -- doing so would offset the two by half a pixel.
+-                h = max(32, int(round(h * self.render_scale)))
+-                w = max(32, int(round(w * self.render_scale)))
+-                intrinsic = intrinsic * self.render_scale
++                h = max(32, int(round(h * scale)))
++                w = max(32, int(round(w * scale)))
++                intrinsic = intrinsic * scale
+                 intrinsic[2, 2] = 1.0
+             if shape is not None and shape != {"height": h, "width": w}:
+                 raise ValueError("batched output requires equal camera dimensions")

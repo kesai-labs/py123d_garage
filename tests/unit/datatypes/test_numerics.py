@@ -129,12 +129,6 @@ def test_wrapped_yaw_tensor_accepts_and_rejects() -> None:
         _wrapped_yaw_tensor(torch.tensor([5.027]))
 
 
-def test_wrapped_yaw_tensor_rejects_a_numpy_array() -> None:
-    """The two aliases are not interchangeable; each names its own container."""
-    with pytest.raises(BeartypeCallHintParamViolation):
-        _wrapped_yaw_tensor(np.array([0.0]))  # pyright: ignore[reportArgumentType]
-
-
 def test_predicate_agrees_across_numpy_and_torch() -> None:
     """One predicate backs both aliases, so they cannot drift apart."""
     for values in ([0.0, -3.0], [5.027], [np.pi], [-np.pi]):

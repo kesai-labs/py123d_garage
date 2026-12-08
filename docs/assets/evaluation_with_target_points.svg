@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1601 540" width="1601" height="540">
+  <rect x="0" y="0" width="1601" height="540" rx="24" fill="#0B0B0A" />
+  <defs>
+    <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="6" height="6" fill="#A8A396" />
+      <line x1="0" y1="0" x2="0" y2="6" stroke="#6E6A5E" stroke-width="2.5" />
+    </pattern>
+  </defs>
+  <rect x="96.0" y="100.0" width="644.9" height="398.0" rx="16" fill="none" stroke="#F0560F" stroke-opacity="0.6" stroke-width="1.5" />
+  <rect x="748.9" y="100.0" width="318.4" height="398.0" rx="16" fill="none" stroke="#A8A396" stroke-opacity="0.25" stroke-width="1.5" />
+  <rect x="1075.3" y="100.0" width="318.4" height="398.0" rx="16" fill="none" stroke="#A8A396" stroke-opacity="0.25" stroke-width="1.5" />
+  <rect x="1401.8" y="100.0" width="155.2" height="398.0" rx="16" fill="none" stroke="#A8A396" stroke-opacity="0.25" stroke-width="1.5" />
+  <text x="48.0" y="62.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#F3E9D2" text-anchor="start">With target points</text>
+  <text x="48.0" y="84.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="400" fill="#A8A396" text-anchor="start">Score ↑</text>
+  <rect x="800.0" y="48" width="16" height="16" rx="4" fill="url(#hatch)" />
+  <text x="826.0" y="62.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#F3E9D2" text-anchor="start">TransFuser-K1</text>
+  <rect x="970.0" y="48" width="16" height="16" rx="4" fill="#F3E9D2" />
+  <text x="996.0" y="62.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#F3E9D2" text-anchor="start">FlexFuser-D1-50M</text>
+  <rect x="1167.0" y="48" width="16" height="16" rx="4" fill="#FDB927" />
+  <text x="1193.0" y="62.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#F3E9D2" text-anchor="start">FlexFuser-D1-120M</text>
+  <rect x="1374.0" y="48" width="16" height="16" rx="4" fill="#F0560F" />
+  <text x="1400.0" y="62.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#F3E9D2" text-anchor="start">FlexFuser-D1-340M</text>
+  <line x1="92.0" y1="410.0" x2="1561.0" y2="410.0" stroke="#3A3524" stroke-width="1" />
+  <text x="78.0" y="415.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="400" fill="#A8A396" text-anchor="end">0</text>
+  <line x1="92.0" y1="337.0" x2="1561.0" y2="337.0" stroke="#211D12" stroke-width="1" />
+  <text x="78.0" y="342.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="400" fill="#A8A396" text-anchor="end">25</text>
+  <line x1="92.0" y1="264.0" x2="1561.0" y2="264.0" stroke="#211D12" stroke-width="1" />
+  <text x="78.0" y="269.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="400" fill="#A8A396" text-anchor="end">50</text>
+  <line x1="92.0" y1="191.0" x2="1561.0" y2="191.0" stroke="#211D12" stroke-width="1" />
+  <text x="78.0" y="196.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="400" fill="#A8A396" text-anchor="end">75</text>
+  <line x1="92.0" y1="118.0" x2="1561.0" y2="118.0" stroke="#211D12" stroke-width="1" />
+  <text x="78.0" y="123.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="400" fill="#A8A396" text-anchor="end">100</text>
+  <path d="M118.1,410.0 V185.1 Q118.1,181.1 122.1,181.1 H138.1 Q142.1,181.1 142.1,185.1 V410.0 Z" fill="url(#hatch)" />
+  <path d="M130.1,181.1 V183.1 M126.1,183.1 H134.1" fill="none" stroke="#0B0B0A" stroke-width="1.5" />
+  <path d="M130.1,179.0 V181.1 M126.1,179.0 H134.1" fill="none" stroke="#F6F1E4" stroke-width="1.5" />
+  <text x="130.1" y="171.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="400" fill="#F3E9D2" text-anchor="middle">78.4</text>
+  <path d="M147.1,410.0 V161.4 Q147.1,157.4 151.1,157.4 H167.1 Q171.1,157.4 171.1,161.4 V410.0 Z" fill="#F3E9D2" />
+  <path d="M159.1,157.4 V163.3 M155.1,163.3 H163.1" fill="none" stroke="#0B0B0A" stroke-width="1.5" />
+  <path d="M159.1,151.6 V157.4 M155.1,151.6 H163.1" fill="none" stroke="#F6F1E4" stroke-width="1.5" />
+  <text x="159.1" y="143.6" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="400" fill="#F3E9D2" text-anchor="middle">86.5</text>
+  <path d="M176.1,410.0 V156.7 Q176.1,152.7 180.1,152.7 H196.1 Q200.1,152.7 200.1,156.7 V410.0 Z" fill="#FDB927" />
+  <path d="M188.1,152.7 V155.4 M184.1,155.4 H192.1" fill="none" stroke="#0B0B0A" stroke-width="1.5" />
+  <path d="M188.1,150.1 V152.7 M184.1,150.1 H192.1" fill="none" stroke="#F6F1E4" stroke-width="1.5" />
+  <text x="188.1" y="142.1" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="400" fill="#F3E9D2" text-anchor="middle">88.1</text>
+  <path d="M205.1,410.0 V156.2 Q205.1,152.2 209.1,152.2 H225.1 Q229.1,152.2 229.1,156.2 V410.0 Z" fill="#F0560F" />
+  <path d="M217.1,152.2 V160.9 M213.1,160.9 H221.1" fill="none" stroke="#0B0B0A" stroke-width="1.5" />
+  <path d="M217.1,143.4 V152.2 M213.1,143.4 H221.1" fill="none" stroke="#F6F1E4" stroke-width="1.5" />
+  <text x="217.1" y="135.4" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="700" fill="#F3E9D2" text-anchor="middle">88.3</text>
+  <text x="173.6" y="438.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="400" fill="#F3E9D2" text-anchor="middle">Physical AI val</text>
+  <path d="M281.3,410.0 V229.5 Q281.3,225.5 285.3,225.5 H301.3 Q305.3,225.5 305.3,229.5 V410.0 Z" fill="url(#hatch)" />
+  <text x="293.3" y="217.5" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="400" fill="#F3E9D2" text-anchor="middle">63.2</text>
+  <path d="M310.3,410.0 V198.2 Q310.3,194.2 314.3,194.2 H330.3 Q334.3,194.2 334.3,198.2 V410.0 Z" fill="#F3E9D2" />
+  <text x="322.3" y="186.2" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="400" fill="#F3E9D2" text-anchor="middle">73.9</text>
+  <path d="M339.3,410.0 V197.3 Q339.3,193.3 343.3,193.3 H359.3 Q363.3,193.3 363.3,197.3 V410.0 Z" fill="#FDB927" />
+  <text x="351.3" y="185.3" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="700" fill="#F3E9D2" text-anchor="middle">74.2</text>
+  <path d="M368.3,410.0 V207.3 Q368.3,203.3 372.3,203.3 H388.3 Q392.3,203.3 392.3,207.3 V410.0 Z" fill="#F0560F" />
+  <text x="380.3" y="195.3" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="400" fill="#F3E9D2" text-anchor="middle">70.8</text>
+  <text x="336.8" y="438.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="400" fill="#F3E9D2" text-anchor="middle">Physical AI test</text>
+  <path d="M444.6,410.0 V150.3 Q444.6,146.3 448.6,146.3 H464.6 Q468.6,146.3 468.6,150.3 V410.0 Z" fill="url(#hatch)" />
+  <path d="M456.6,146.3 V147.8 M452.6,147.8 H460.6" fill="none" stroke="#0B0B0A" stroke-width="1.5" />
+  <path d="M456.6,144.9 V146.3 M452.6,144.9 H460.6" fill="none" stroke="#F6F1E4" stroke-width="1.5" />
+  <text x="456.6" y="136.9" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="400" fill="#F3E9D2" text-anchor="middle">90.3</text>
+  <path d="M473.6,410.0 V150.0 Q473.6,146.0 477.6,146.0 H493.6 Q497.6,146.0 497.6,150.0 V410.0 Z" fill="#F3E9D2" />
+  <path d="M485.6,146.0 V147.2 M481.6,147.2 H489.6" fill="none" stroke="#0B0B0A" stroke-width="1.5" />
+  <path d="M485.6,144.9 V146.0 M481.6,144.9 H489.6" fill="none" stroke="#F6F1E4" stroke-width="1.5" />
+  <text x="485.6" y="136.9" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="700" fill="#F3E9D2" text-anchor="middle">90.4</text>
+  <path d="M502.6,410.0 V150.3 Q502.6,146.3 506.6,146.3 H522.6 Q526.6,146.3 526.6,150.3 V410.0 Z" fill="#FDB927" />
+  <path d="M514.6,146.3 V148.4 M510.6,148.4 H518.6" fill="none" stroke="#0B0B0A" stroke-width="1.5" />
+  <path d="M514.6,144.3 V146.3 M510.6,144.3 H518.6" fill="none" stroke="#F6F1E4" stroke-width="1.5" />
+  <text x="514.6" y="136.3" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="400" fill="#F3E9D2" text-anchor="middle">90.3</text>
+  <path d="M531.6,410.0 V151.2 Q531.6,147.2 535.6,147.2 H551.6 Q555.6,147.2 555.6,151.2 V410.0 Z" fill="#F0560F" />
+  <path d="M543.6,147.2 V150.7 M539.6,150.7 H547.6" fill="none" stroke="#0B0B0A" stroke-width="1.5" />
+  <path d="M543.6,143.7 V147.2 M539.6,143.7 H547.6" fill="none" stroke="#F6F1E4" stroke-width="1.5" />
+  <text x="543.6" y="135.7" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="400" fill="#F3E9D2" text-anchor="middle">90.0</text>
+  <text x="500.1" y="438.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="400" fill="#F3E9D2" text-anchor="middle">nuPlan val</text>
+  <path d="M607.8,410.0 V144.8 Q607.8,140.8 611.8,140.8 H627.8 Q631.8,140.8 631.8,144.8 V410.0 Z" fill="url(#hatch)" />
+  <text x="619.8" y="132.8" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="400" fill="#F3E9D2" text-anchor="middle">92.2</text>
+  <path d="M636.8,410.0 V139.2 Q636.8,135.2 640.8,135.2 H656.8 Q660.8,135.2 660.8,139.2 V410.0 Z" fill="#F3E9D2" />
+  <text x="648.8" y="127.2" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="700" fill="#F3E9D2" text-anchor="middle">94.1</text>
+  <path d="M665.8,410.0 V142.1 Q665.8,138.1 669.8,138.1 H685.8 Q689.8,138.1 689.8,142.1 V410.0 Z" fill="#FDB927" />
+  <text x="677.8" y="130.1" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="400" fill="#F3E9D2" text-anchor="middle">93.1</text>
+  <path d="M694.8,410.0 V148.3 Q694.8,144.3 698.8,144.3 H714.8 Q718.8,144.3 718.8,148.3 V410.0 Z" fill="#F0560F" />
+  <text x="706.8" y="136.3" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="400" fill="#F3E9D2" text-anchor="middle">91.0</text>
+  <text x="663.3" y="438.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="400" fill="#F3E9D2" text-anchor="middle">nuPlan test</text>
+  <path d="M771.0,410.0 V287.6 Q771.0,283.6 775.0,283.6 H791.0 Q795.0,283.6 795.0,287.6 V410.0 Z" fill="url(#hatch)" />
+  <path d="M783.0,283.6 V293.8 M779.0,293.8 H787.0" fill="none" stroke="#0B0B0A" stroke-width="1.5" />
+  <path d="M783.0,273.3 V283.6 M779.0,273.3 H787.0" fill="none" stroke="#F6F1E4" stroke-width="1.5" />
+  <text x="783.0" y="265.3" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="400" fill="#F3E9D2" text-anchor="middle">43.3</text>
+  <path d="M800.0,410.0 V249.0 Q800.0,245.0 804.0,245.0 H820.0 Q824.0,245.0 824.0,249.0 V410.0 Z" fill="#F3E9D2" />
+  <path d="M812.0,245.0 V257.6 M808.0,257.6 H816.0" fill="none" stroke="#0B0B0A" stroke-width="1.5" />
+  <path d="M812.0,232.5 V245.0 M808.0,232.5 H816.0" fill="none" stroke="#F6F1E4" stroke-width="1.5" />
+  <text x="812.0" y="224.5" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="400" fill="#F3E9D2" text-anchor="middle">56.5</text>
+  <path d="M829.0,410.0 V254.3 Q829.0,250.3 833.0,250.3 H849.0 Q853.0,250.3 853.0,254.3 V410.0 Z" fill="#FDB927" />
+  <path d="M841.0,250.3 V252.6 M837.0,252.6 H845.0" fill="none" stroke="#0B0B0A" stroke-width="1.5" />
+  <path d="M841.0,247.9 V250.3 M837.0,247.9 H845.0" fill="none" stroke="#F6F1E4" stroke-width="1.5" />
+  <text x="841.0" y="239.9" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="400" fill="#F3E9D2" text-anchor="middle">54.7</text>
+  <path d="M858.0,410.0 V238.8 Q858.0,234.8 862.0,234.8 H878.0 Q882.0,234.8 882.0,238.8 V410.0 Z" fill="#F0560F" />
+  <path d="M870.0,234.8 V242.1 M866.0,242.1 H874.0" fill="none" stroke="#0B0B0A" stroke-width="1.5" />
+  <path d="M870.0,227.5 V234.8 M866.0,227.5 H874.0" fill="none" stroke="#F6F1E4" stroke-width="1.5" />
+  <text x="870.0" y="219.5" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="700" fill="#F3E9D2" text-anchor="middle">60.0</text>
+  <text x="826.5" y="438.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="400" fill="#F3E9D2" text-anchor="middle">non-reactive</text>
+  <path d="M934.2,410.0 V287.6 Q934.2,283.6 938.2,283.6 H954.2 Q958.2,283.6 958.2,287.6 V410.0 Z" fill="url(#hatch)" />
+  <path d="M946.2,283.6 V294.1 M942.2,294.1 H950.2" fill="none" stroke="#0B0B0A" stroke-width="1.5" />
+  <path d="M946.2,273.1 V283.6 M942.2,273.1 H950.2" fill="none" stroke="#F6F1E4" stroke-width="1.5" />
+  <text x="946.2" y="265.1" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="400" fill="#F3E9D2" text-anchor="middle">43.3</text>
+  <path d="M963.2,410.0 V241.7 Q963.2,237.7 967.2,237.7 H983.2 Q987.2,237.7 987.2,241.7 V410.0 Z" fill="#F3E9D2" />
+  <path d="M975.2,237.7 V250.0 M971.2,250.0 H979.2" fill="none" stroke="#0B0B0A" stroke-width="1.5" />
+  <path d="M975.2,225.5 V237.7 M971.2,225.5 H979.2" fill="none" stroke="#F6F1E4" stroke-width="1.5" />
+  <text x="975.2" y="217.5" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="400" fill="#F3E9D2" text-anchor="middle">59.0</text>
+  <path d="M992.2,410.0 V240.8 Q992.2,236.8 996.2,236.8 H1012.2 Q1016.2,236.8 1016.2,240.8 V410.0 Z" fill="#FDB927" />
+  <path d="M1004.2,236.8 V250.6 M1000.2,250.6 H1008.2" fill="none" stroke="#0B0B0A" stroke-width="1.5" />
+  <path d="M1004.2,223.1 V236.8 M1000.2,223.1 H1008.2" fill="none" stroke="#F6F1E4" stroke-width="1.5" />
+  <text x="1004.2" y="215.1" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="400" fill="#F3E9D2" text-anchor="middle">59.3</text>
+  <path d="M1021.2,410.0 V235.9 Q1021.2,231.9 1025.2,231.9 H1041.2 Q1045.2,231.9 1045.2,235.9 V410.0 Z" fill="#F0560F" />
+  <path d="M1033.2,231.9 V238.0 M1029.2,238.0 H1037.2" fill="none" stroke="#0B0B0A" stroke-width="1.5" />
+  <path d="M1033.2,225.7 V231.9 M1029.2,225.7 H1037.2" fill="none" stroke="#F6F1E4" stroke-width="1.5" />
+  <text x="1033.2" y="217.7" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="700" fill="#F3E9D2" text-anchor="middle">61.0</text>
+  <text x="989.7" y="438.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="400" fill="#F3E9D2" text-anchor="middle">reactive</text>
+  <path d="M1097.4,410.0 V300.7 Q1097.4,296.7 1101.4,296.7 H1117.4 Q1121.4,296.7 1121.4,300.7 V410.0 Z" fill="url(#hatch)" />
+  <path d="M1109.4,296.7 V303.7 M1105.4,303.7 H1113.4" fill="none" stroke="#0B0B0A" stroke-width="1.5" />
+  <path d="M1109.4,289.7 V296.7 M1105.4,289.7 H1113.4" fill="none" stroke="#F6F1E4" stroke-width="1.5" />
+  <text x="1109.4" y="281.7" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="400" fill="#F3E9D2" text-anchor="middle">38.8</text>
+  <path d="M1126.4,410.0 V289.9 Q1126.4,285.9 1130.4,285.9 H1146.4 Q1150.4,285.9 1150.4,289.9 V410.0 Z" fill="#F3E9D2" />
+  <path d="M1138.4,285.9 V291.7 M1134.4,291.7 H1142.4" fill="none" stroke="#0B0B0A" stroke-width="1.5" />
+  <path d="M1138.4,280.1 V285.9 M1134.4,280.1 H1142.4" fill="none" stroke="#F6F1E4" stroke-width="1.5" />
+  <text x="1138.4" y="272.1" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="400" fill="#F3E9D2" text-anchor="middle">42.5</text>
+  <path d="M1155.4,410.0 V284.4 Q1155.4,280.4 1159.4,280.4 H1175.4 Q1179.4,280.4 1179.4,284.4 V410.0 Z" fill="#FDB927" />
+  <path d="M1167.4,280.4 V288.2 M1163.4,288.2 H1171.4" fill="none" stroke="#0B0B0A" stroke-width="1.5" />
+  <path d="M1167.4,272.5 V280.4 M1163.4,272.5 H1171.4" fill="none" stroke="#F6F1E4" stroke-width="1.5" />
+  <text x="1167.4" y="264.5" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="400" fill="#F3E9D2" text-anchor="middle">44.4</text>
+  <path d="M1184.4,410.0 V283.5 Q1184.4,279.5 1188.4,279.5 H1204.4 Q1208.4,279.5 1208.4,283.5 V410.0 Z" fill="#F0560F" />
+  <path d="M1196.4,279.5 V282.7 M1192.4,282.7 H1200.4" fill="none" stroke="#0B0B0A" stroke-width="1.5" />
+  <path d="M1196.4,276.3 V279.5 M1192.4,276.3 H1200.4" fill="none" stroke="#F6F1E4" stroke-width="1.5" />
+  <text x="1196.4" y="268.3" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="700" fill="#F3E9D2" text-anchor="middle">44.7</text>
+  <text x="1152.9" y="438.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="400" fill="#F3E9D2" text-anchor="middle">pre-challenge</text>
+  <path d="M1260.7,410.0 V305.4 Q1260.7,301.4 1264.7,301.4 H1280.7 Q1284.7,301.4 1284.7,305.4 V410.0 Z" fill="url(#hatch)" />
+  <path d="M1272.7,301.4 V311.6 M1268.7,311.6 H1276.7" fill="none" stroke="#0B0B0A" stroke-width="1.5" />
+  <path d="M1272.7,291.2 V301.4 M1268.7,291.2 H1276.7" fill="none" stroke="#F6F1E4" stroke-width="1.5" />
+  <text x="1272.7" y="283.2" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="400" fill="#F3E9D2" text-anchor="middle">37.2</text>
+  <path d="M1289.7,410.0 V295.4 Q1289.7,291.4 1293.7,291.4 H1309.7 Q1313.7,291.4 1313.7,295.4 V410.0 Z" fill="#F3E9D2" />
+  <path d="M1301.7,291.4 V294.1 M1297.7,294.1 H1305.7" fill="none" stroke="#0B0B0A" stroke-width="1.5" />
+  <path d="M1301.7,288.8 V291.4 M1297.7,288.8 H1305.7" fill="none" stroke="#F6F1E4" stroke-width="1.5" />
+  <text x="1301.7" y="280.8" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="400" fill="#F3E9D2" text-anchor="middle">40.6</text>
+  <path d="M1318.7,410.0 V287.6 Q1318.7,283.6 1322.7,283.6 H1338.7 Q1342.7,283.6 1342.7,287.6 V410.0 Z" fill="#FDB927" />
+  <path d="M1330.7,283.6 V292.3 M1326.7,292.3 H1334.7" fill="none" stroke="#0B0B0A" stroke-width="1.5" />
+  <path d="M1330.7,274.8 V283.6 M1326.7,274.8 H1334.7" fill="none" stroke="#F6F1E4" stroke-width="1.5" />
+  <text x="1330.7" y="266.8" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="700" fill="#F3E9D2" text-anchor="middle">43.3</text>
+  <path d="M1347.7,410.0 V289.6 Q1347.7,285.6 1351.7,285.6 H1367.7 Q1371.7,285.6 1371.7,289.6 V410.0 Z" fill="#F0560F" />
+  <path d="M1359.7,285.6 V290.6 M1355.7,290.6 H1363.7" fill="none" stroke="#0B0B0A" stroke-width="1.5" />
+  <path d="M1359.7,280.6 V285.6 M1355.7,280.6 H1363.7" fill="none" stroke="#F6F1E4" stroke-width="1.5" />
+  <text x="1359.7" y="272.6" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="400" fill="#F3E9D2" text-anchor="middle">42.6</text>
+  <text x="1316.2" y="438.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="400" fill="#F3E9D2" text-anchor="middle">official</text>
+  <path d="M1423.9,410.0 V192.1 Q1423.9,188.1 1427.9,188.1 H1443.9 Q1447.9,188.1 1447.9,192.1 V410.0 Z" fill="url(#hatch)" />
+  <path d="M1435.9,188.1 V190.4 M1431.9,190.4 H1439.9" fill="none" stroke="#0B0B0A" stroke-width="1.5" />
+  <path d="M1435.9,185.7 V188.1 M1431.9,185.7 H1439.9" fill="none" stroke="#F6F1E4" stroke-width="1.5" />
+  <text x="1435.9" y="177.7" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="400" fill="#F3E9D2" text-anchor="middle">76.0</text>
+  <path d="M1452.9,410.0 V188.9 Q1452.9,184.9 1456.9,184.9 H1472.9 Q1476.9,184.9 1476.9,188.9 V410.0 Z" fill="#F3E9D2" />
+  <path d="M1464.9,184.9 V186.6 M1460.9,186.6 H1468.9" fill="none" stroke="#0B0B0A" stroke-width="1.5" />
+  <path d="M1464.9,183.1 V184.9 M1460.9,183.1 H1468.9" fill="none" stroke="#F6F1E4" stroke-width="1.5" />
+  <text x="1464.9" y="175.1" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="400" fill="#F3E9D2" text-anchor="middle">77.1</text>
+  <path d="M1481.9,410.0 V185.1 Q1481.9,181.1 1485.9,181.1 H1501.9 Q1505.9,181.1 1505.9,185.1 V410.0 Z" fill="#FDB927" />
+  <path d="M1493.9,181.1 V183.4 M1489.9,183.4 H1497.9" fill="none" stroke="#0B0B0A" stroke-width="1.5" />
+  <path d="M1493.9,178.7 V181.1 M1489.9,178.7 H1497.9" fill="none" stroke="#F6F1E4" stroke-width="1.5" />
+  <text x="1493.9" y="170.7" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="700" fill="#F3E9D2" text-anchor="middle">78.4</text>
+  <path d="M1510.9,410.0 V185.4 Q1510.9,181.4 1514.9,181.4 H1530.9 Q1534.9,181.4 1534.9,185.4 V410.0 Z" fill="#F0560F" />
+  <path d="M1522.9,181.4 V183.7 M1518.9,183.7 H1526.9" fill="none" stroke="#0B0B0A" stroke-width="1.5" />
+  <path d="M1522.9,179.0 V181.4 M1518.9,179.0 H1526.9" fill="none" stroke="#F6F1E4" stroke-width="1.5" />
+  <text x="1522.9" y="171.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="13" font-weight="400" fill="#F3E9D2" text-anchor="middle">78.3</text>
+  <text x="1479.4" y="438.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="400" fill="#F3E9D2" text-anchor="middle">280 scenarios</text>
+  <line x1="106.0" y1="456.0" x2="730.9" y2="456.0" stroke="#F0560F" stroke-width="1.5" />
+  <text x="418.4" y="486.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#F0560F" text-anchor="middle">AlpaSim</text>
+  <line x1="758.9" y1="456.0" x2="1057.3" y2="456.0" stroke="#3A3524" stroke-width="1.5" />
+  <text x="908.1" y="486.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#F3E9D2" text-anchor="middle">Odyssey</text>
+  <line x1="1085.3" y1="456.0" x2="1383.8" y2="456.0" stroke="#3A3524" stroke-width="1.5" />
+  <text x="1234.6" y="486.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#F3E9D2" text-anchor="middle">HUGSIM</text>
+  <line x1="1411.8" y1="456.0" x2="1547.0" y2="456.0" stroke="#3A3524" stroke-width="1.5" />
+  <text x="1479.4" y="486.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#F3E9D2" text-anchor="middle">NavSafe-∞</text>
+</svg>

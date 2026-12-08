@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright (c) 2026 KE:SAI
 
-# Scores one checkpoint on a slice of one dataset with the open-loop or navsim script, and checks the error band.
+# Scores one checkpoint on a slice of one dataset with the open-loop script, and checks the error band.
 # Usage: eval_slice.sh <protocol> <checkpoint file> <dataset> <num scenes> <output dir> [max ade m]
 
 set -euo pipefail

@@ -14,10 +14,10 @@ _preset="deploy=local topology=1gpu +garage_renderer=nre"
 _scene_ids="[clipgt-02eadd92-02f1-46d8-86fe-a9e338fed0b6]"
 _sensor_rig_dataset=nurec
 
-# Declare input and output directories relative to py123d_garage; the checkpoint defaults to seed 0 of the newest posttrain run
-_posttrain_run_dirs=(outputs/training/all/*/posttrain/)
-_posttrain_checkpoint_files=("${_posttrain_run_dirs[-1]%/}"/model_0_*.pth)
-_checkpoint_file="${CHECKPOINT_FILE:-${_posttrain_checkpoint_files[-1]}}"
+# Declare input and output directories relative to py123d_garage; the checkpoint defaults to seed 0 of the last epoch of the newest training run
+_run_dirs=(outputs/training/all/*/)
+_checkpoint_files=("${_run_dirs[-1]%/}"/model_0_*.pth)
+_checkpoint_file="${CHECKPOINT_FILE:-${_checkpoint_files[-1]}}"
 [[ -f "${_checkpoint_file}" ]] || { echo "missing ${_checkpoint_file}" >&2; exit 1; }
 _checkpoint_file="$(realpath "${_checkpoint_file}")"
 _sensor_rig_file="$(realpath "${SENSOR_RIG_FILE:-$(dirname "${_checkpoint_file}")/sensor_rig_${_sensor_rig_dataset}.yaml}")"

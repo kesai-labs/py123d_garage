@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 636" width="1200" height="636">
+  <defs>
+    <marker id="mg" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible">
+      <path d="M0 0 L4 2 L0 4 Z" fill="#8A8A86" />
+    </marker>
+    <marker id="my" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible">
+      <path d="M0 0 L4 2 L0 4 Z" fill="#FDB927" />
+    </marker>
+    <marker id="mo" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible">
+      <path d="M0 0 L4 2 L0 4 Z" fill="#F0560F" />
+    </marker>
+    <marker id="mc" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible">
+      <path d="M0 0 L4 2 L0 4 Z" fill="#F3E9D2" />
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="1200" height="636" rx="24" fill="#0B0B0A" />
+  <clipPath id="p0">
+    <rect x="41" y="41" width="498" height="238" rx="17" />
+  </clipPath>
+  <rect x="41" y="41" width="498" height="238" rx="17" fill="#15130C" />
+  <g clip-path="url(#p0)">
+    <path d="M140,40 V280 M240,40 V280 M340,40 V280 M440,40 V280 M40,160.0 H540" fill="none" stroke="#211D12" stroke-width="1.5" stroke-linecap="round" />
+    <rect x="220" y="40" width="140" height="240" fill="#2A271F" />
+    <path d="M290,40 V280" fill="none" stroke="#4A4430" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="10 9" />
+    <path d="M325,209 L220,36 L430,36 Z" fill="#FDB927" opacity="0.13" />
+    <rect x="318" y="201" width="14" height="8" rx="2" fill="#FDB927" />
+    <rect x="312" y="229" width="26" height="46" rx="6" fill="#F3E9D2" opacity="1" />
+    <rect x="240" y="91" width="30" height="54" rx="5" fill="none" stroke="#F0560F" stroke-width="3" opacity="1" />
+    <circle cx="270.6" cy="73.7" r="3" fill="#C9A44A" opacity="1" />
+    <circle cx="270.9" cy="65.2" r="3" fill="#C9A44A" opacity="1" />
+    <circle cx="270.3" cy="81.2" r="3" fill="#C9A44A" opacity="1" />
+    <circle cx="270.0" cy="68.0" r="3" fill="#C9A44A" opacity="1" />
+    <circle cx="269.9" cy="63.3" r="3" fill="#C9A44A" opacity="1" />
+    <circle cx="271.0" cy="82.0" r="3" fill="#C9A44A" opacity="1" />
+    <circle cx="270.1" cy="106.4" r="3" fill="#C9A44A" opacity="1" />
+    <circle cx="271.0" cy="101.2" r="3" fill="#C9A44A" opacity="1" />
+    <circle cx="270.9" cy="100.1" r="3" fill="#C9A44A" opacity="1" />
+    <circle cx="270.0" cy="71.9" r="3" fill="#C9A44A" opacity="1" />
+    <circle cx="270.2" cy="87.7" r="3" fill="#C9A44A" opacity="1" />
+    <circle cx="269.2" cy="74.4" r="3" fill="#C9A44A" opacity="1" />
+    <circle cx="270.8" cy="68.5" r="3" fill="#C9A44A" opacity="1" />
+    <circle cx="242.9" cy="113.3" r="3" fill="#C9A44A" opacity="1" />
+    <circle cx="246.5" cy="113.1" r="3" fill="#C9A44A" opacity="1" />
+    <circle cx="266.9" cy="112.6" r="3" fill="#C9A44A" opacity="1" />
+    <circle cx="265.4" cy="112.3" r="3" fill="#C9A44A" opacity="1" />
+    <circle cx="263.4" cy="112.3" r="3" fill="#C9A44A" opacity="1" />
+    <circle cx="263.7" cy="112.5" r="3" fill="#C9A44A" opacity="1" />
+    <circle cx="246.1" cy="113.6" r="3" fill="#C9A44A" opacity="1" />
+    <circle cx="249.2" cy="113.1" r="3" fill="#C9A44A" opacity="1" />
+    <circle cx="259.5" cy="112.0" r="3" fill="#C9A44A" opacity="1" />
+  </g>
+  <rect x="41" y="41" width="498" height="238" rx="17" fill="none" stroke="#3A3524" stroke-width="1.5" />
+  <rect x="63.0" y="97.0" width="107.1" height="26.0" rx="14" fill="#0B0B0A" stroke="#F0560F" stroke-width="1.5" />
+  <text x="75.0" y="115.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#FF7A3D" text-anchor="start">Box</text>
+  <text x="158.1" y="115.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" fill="#A8A396" text-anchor="end">-20 ms</text>
+  <rect x="63.0" y="137.0" width="121.7" height="26.0" rx="14" fill="#0B0B0A" stroke="#C9A44A" stroke-width="1.5" />
+  <text x="75.0" y="155.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#C9A44A" text-anchor="start">LiDAR</text>
+  <text x="172.7" y="155.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" fill="#A8A396" text-anchor="end">-30 ms</text>
+  <rect x="344.2" y="219.0" width="172.8" height="26.0" rx="14" fill="#0B0B0A" stroke="#F3E9D2" stroke-width="1.5" />
+  <text x="356.2" y="237.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#F3E9D2" text-anchor="start">Ego position</text>
+  <text x="505.0" y="237.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" fill="#A8A396" text-anchor="end">-10 ms</text>
+  <rect x="402.4" y="97.0" width="114.6" height="26.0" rx="14" fill="#0B0B0A" stroke="#FDB927" stroke-width="1.5" />
+  <text x="414.4" y="115.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#FDB927" text-anchor="start">Camera</text>
+  <text x="505.0" y="115.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" fill="#FDB927" text-anchor="end">0 ms</text>
+  <clipPath id="p1">
+    <rect x="661" y="41" width="498" height="238" rx="17" />
+  </clipPath>
+  <rect x="661" y="41" width="498" height="238" rx="17" fill="#15130C" />
+  <g clip-path="url(#p1)">
+    <path d="M760,40 V280 M860,40 V280 M960,40 V280 M1060,40 V280 M660,160.0 H1160" fill="none" stroke="#211D12" stroke-width="1.5" stroke-linecap="round" />
+    <rect x="840" y="40" width="140" height="240" fill="#2A271F" />
+    <path d="M910,40 V280" fill="none" stroke="#4A4430" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="10 9" />
+    <path d="M945,209 L840,36 L1050,36 Z" fill="#FDB927" opacity="0.13" />
+    <rect x="938" y="201" width="14" height="8" rx="2" fill="#FDB927" />
+    <rect x="932" y="229" width="26" height="46" rx="6" fill="#F3E9D2" opacity="0.2" />
+    <rect x="860" y="91" width="30" height="54" rx="5" fill="none" stroke="#F0560F" stroke-width="3" opacity="0.2" />
+    <circle cx="889.9" cy="72.5" r="3" fill="#C9A44A" opacity="0.2" />
+    <circle cx="889.1" cy="67.0" r="3" fill="#C9A44A" opacity="0.2" />
+    <circle cx="888.8" cy="80.8" r="3" fill="#C9A44A" opacity="0.2" />
+    <circle cx="891.0" cy="67.7" r="3" fill="#C9A44A" opacity="0.2" />
+    <circle cx="890.1" cy="64.6" r="3" fill="#C9A44A" opacity="0.2" />
+    <circle cx="888.9" cy="80.8" r="3" fill="#C9A44A" opacity="0.2" />
+    <circle cx="890.5" cy="106.8" r="3" fill="#C9A44A" opacity="0.2" />
+    <circle cx="890.5" cy="100.2" r="3" fill="#C9A44A" opacity="0.2" />
+    <circle cx="889.4" cy="98.3" r="3" fill="#C9A44A" opacity="0.2" />
+    <circle cx="890.0" cy="73.1" r="3" fill="#C9A44A" opacity="0.2" />
+    <circle cx="890.2" cy="88.5" r="3" fill="#C9A44A" opacity="0.2" />
+    <circle cx="889.7" cy="75.4" r="3" fill="#C9A44A" opacity="0.2" />
+    <circle cx="889.0" cy="69.1" r="3" fill="#C9A44A" opacity="0.2" />
+    <circle cx="864.4" cy="113.5" r="3" fill="#C9A44A" opacity="0.2" />
+    <circle cx="866.8" cy="112.0" r="3" fill="#C9A44A" opacity="0.2" />
+    <circle cx="886.4" cy="112.3" r="3" fill="#C9A44A" opacity="0.2" />
+    <circle cx="883.7" cy="113.7" r="3" fill="#C9A44A" opacity="0.2" />
+    <circle cx="882.9" cy="113.9" r="3" fill="#C9A44A" opacity="0.2" />
+    <circle cx="884.3" cy="111.9" r="3" fill="#C9A44A" opacity="0.2" />
+    <circle cx="866.1" cy="113.0" r="3" fill="#C9A44A" opacity="0.2" />
+    <circle cx="868.5" cy="112.8" r="3" fill="#C9A44A" opacity="0.2" />
+    <circle cx="879.5" cy="112.1" r="3" fill="#C9A44A" opacity="0.2" />
+    <path d="M969,254 V236" fill="none" stroke="#8A8A86" stroke-width="2" stroke-linecap="round" marker-end="url(#mg)" />
+    <path d="M849,118 V130" fill="none" stroke="#8A8A86" stroke-width="2" stroke-linecap="round" marker-end="url(#mg)" />
+    <path d="M902,92 V126" fill="none" stroke="#8A8A86" stroke-width="2" stroke-linecap="round" marker-end="url(#mg)" />
+    <rect x="932" y="209" width="26" height="46" rx="6" fill="#F3E9D2" opacity="1" />
+    <rect x="860" y="105" width="30" height="54" rx="5" fill="none" stroke="#F0560F" stroke-width="3" opacity="1" />
+    <circle cx="889.9" cy="118.5" r="3" fill="#C9A44A" opacity="1" />
+    <circle cx="889.1" cy="113.0" r="3" fill="#C9A44A" opacity="1" />
+    <circle cx="888.8" cy="126.8" r="3" fill="#C9A44A" opacity="1" />
+    <circle cx="891.0" cy="113.7" r="3" fill="#C9A44A" opacity="1" />
+    <circle cx="890.1" cy="110.6" r="3" fill="#C9A44A" opacity="1" />
+    <circle cx="888.9" cy="126.8" r="3" fill="#C9A44A" opacity="1" />
+    <circle cx="890.5" cy="152.8" r="3" fill="#C9A44A" opacity="1" />
+    <circle cx="890.5" cy="146.2" r="3" fill="#C9A44A" opacity="1" />
+    <circle cx="889.4" cy="144.3" r="3" fill="#C9A44A" opacity="1" />
+    <circle cx="890.0" cy="119.1" r="3" fill="#C9A44A" opacity="1" />
+    <circle cx="890.2" cy="134.5" r="3" fill="#C9A44A" opacity="1" />
+    <circle cx="889.7" cy="121.4" r="3" fill="#C9A44A" opacity="1" />
+    <circle cx="889.0" cy="115.1" r="3" fill="#C9A44A" opacity="1" />
+    <circle cx="864.4" cy="159.5" r="3" fill="#C9A44A" opacity="1" />
+    <circle cx="866.8" cy="158.0" r="3" fill="#C9A44A" opacity="1" />
+    <circle cx="886.4" cy="158.3" r="3" fill="#C9A44A" opacity="1" />
+    <circle cx="883.7" cy="159.7" r="3" fill="#C9A44A" opacity="1" />
+    <circle cx="882.9" cy="159.9" r="3" fill="#C9A44A" opacity="1" />
+    <circle cx="884.3" cy="157.9" r="3" fill="#C9A44A" opacity="1" />
+    <circle cx="866.1" cy="159.0" r="3" fill="#C9A44A" opacity="1" />
+    <circle cx="868.5" cy="158.8" r="3" fill="#C9A44A" opacity="1" />
+    <circle cx="879.5" cy="158.1" r="3" fill="#C9A44A" opacity="1" />
+  </g>
+  <rect x="661" y="41" width="498" height="238" rx="17" fill="none" stroke="#FDB927" stroke-width="1.5" />
+  <rect x="683.0" y="97.0" width="92.7" height="26.0" rx="14" fill="#0B0B0A" stroke="#F0560F" stroke-width="1.5" />
+  <text x="695.0" y="115.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#FF7A3D" text-anchor="start">Box</text>
+  <text x="763.7" y="115.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" fill="#FDB927" text-anchor="end">0 ms</text>
+  <rect x="683.0" y="137.0" width="107.3" height="26.0" rx="14" fill="#0B0B0A" stroke="#C9A44A" stroke-width="1.5" />
+  <text x="695.0" y="155.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#C9A44A" text-anchor="start">LiDAR</text>
+  <text x="778.3" y="155.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" fill="#FDB927" text-anchor="end">0 ms</text>
+  <rect x="978.6" y="219.0" width="158.4" height="26.0" rx="14" fill="#0B0B0A" stroke="#F3E9D2" stroke-width="1.5" />
+  <text x="990.6" y="237.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#F3E9D2" text-anchor="start">Ego position</text>
+  <text x="1125.0" y="237.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" fill="#FDB927" text-anchor="end">0 ms</text>
+  <rect x="1022.4" y="97.0" width="114.6" height="26.0" rx="14" fill="#0B0B0A" stroke="#FDB927" stroke-width="1.5" />
+  <text x="1034.4" y="115.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#FDB927" text-anchor="start">Camera</text>
+  <text x="1125.0" y="115.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" fill="#FDB927" text-anchor="end">0 ms</text>
+  <path d="M562,160.0 L634,160.0" fill="none" stroke="#8A8A86" stroke-width="2.5" stroke-linecap="round" marker-end="url(#mg)" />
+  <text x="290.0" y="312.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#F6F1E4" text-anchor="middle">Recorded</text>
+  <text x="290.0" y="334.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="400" fill="#A8A396" text-anchor="middle">every sensor on its own clock</text>
+  <text x="910.0" y="312.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#FDB927" text-anchor="middle">Aligned</text>
+  <text x="910.0" y="334.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="400" fill="#A8A396" text-anchor="middle">all at the front camera time</text>
+  <text x="760.0" y="382.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="15" font-weight="700" fill="#FDB927" text-anchor="middle">front camera time</text>
+  <rect x="191.0" y="401.0" width="768.0" height="38.0" rx="20.0" fill="#15130C" stroke="#3A3524" stroke-width="1.5" />
+  <text x="40.0" y="426.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#FDB927" text-anchor="start">Camera</text>
+  <text x="990.0" y="426.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="15" font-weight="600" fill="#FDB927" text-anchor="start">anchor</text>
+  <rect x="349" y="412.0" width="22" height="16" rx="3" fill="#FDB927" opacity="0.3" />
+  <rect x="549" y="412.0" width="22" height="16" rx="3" fill="#FDB927" opacity="0.3" />
+  <rect x="749" y="412.0" width="22" height="16" rx="3" fill="#FDB927" opacity="1" />
+  <rect x="191.0" y="453.0" width="768.0" height="38.0" rx="20.0" fill="#15130C" stroke="#3A3524" stroke-width="1.5" />
+  <text x="40.0" y="478.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#C9A44A" text-anchor="start">LiDAR</text>
+  <text x="990.0" y="478.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="15" font-weight="600" fill="#C9A44A" text-anchor="start">nearest, moved</text>
+  <rect x="297" y="461.0" width="6" height="22" rx="3" fill="#C9A44A" opacity="0.3" />
+  <rect x="497" y="461.0" width="6" height="22" rx="3" fill="#C9A44A" opacity="0.3" />
+  <rect x="697" y="461.0" width="6" height="22" rx="3" fill="#C9A44A" opacity="1" />
+  <rect x="897" y="461.0" width="6" height="22" rx="3" fill="#C9A44A" opacity="0.3" />
+  <path d="M710,472.0 H748" fill="none" stroke="#8A8A86" stroke-width="2.5" stroke-linecap="round" marker-end="url(#mg)" />
+  <rect x="191.0" y="505.0" width="768.0" height="38.0" rx="20.0" fill="#15130C" stroke="#3A3524" stroke-width="1.5" />
+  <text x="40.0" y="530.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#F3E9D2" text-anchor="start">Ego position</text>
+  <text x="990.0" y="530.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="15" font-weight="600" fill="#F3E9D2" text-anchor="start">interpolated</text>
+  <circle cx="220" cy="524.0" r="3.5" fill="#F3E9D2" opacity="0.3" />
+  <circle cx="260" cy="524.0" r="3.5" fill="#F3E9D2" opacity="0.3" />
+  <circle cx="300" cy="524.0" r="3.5" fill="#F3E9D2" opacity="0.3" />
+  <circle cx="340" cy="524.0" r="3.5" fill="#F3E9D2" opacity="0.3" />
+  <circle cx="380" cy="524.0" r="3.5" fill="#F3E9D2" opacity="0.3" />
+  <circle cx="420" cy="524.0" r="3.5" fill="#F3E9D2" opacity="0.3" />
+  <circle cx="460" cy="524.0" r="3.5" fill="#F3E9D2" opacity="0.3" />
+  <circle cx="500" cy="524.0" r="3.5" fill="#F3E9D2" opacity="0.3" />
+  <circle cx="540" cy="524.0" r="3.5" fill="#F3E9D2" opacity="0.3" />
+  <circle cx="580" cy="524.0" r="3.5" fill="#F3E9D2" opacity="0.3" />
+  <circle cx="620" cy="524.0" r="3.5" fill="#F3E9D2" opacity="0.3" />
+  <circle cx="660" cy="524.0" r="3.5" fill="#F3E9D2" opacity="0.3" />
+  <circle cx="700" cy="524.0" r="3.5" fill="#F3E9D2" opacity="0.3" />
+  <circle cx="740" cy="524.0" r="3.5" fill="#F3E9D2" opacity="0.9" />
+  <circle cx="780" cy="524.0" r="3.5" fill="#F3E9D2" opacity="0.9" />
+  <circle cx="820" cy="524.0" r="3.5" fill="#F3E9D2" opacity="0.3" />
+  <circle cx="860" cy="524.0" r="3.5" fill="#F3E9D2" opacity="0.3" />
+  <circle cx="900" cy="524.0" r="3.5" fill="#F3E9D2" opacity="0.3" />
+  <circle cx="940" cy="524.0" r="3.5" fill="#F3E9D2" opacity="0.3" />
+  <path d="M760,515.0 L769,524.0 L760,533.0 L751,524.0 Z" fill="#F3E9D2" />
+  <rect x="191.0" y="557.0" width="768.0" height="38.0" rx="20.0" fill="#15130C" stroke="#3A3524" stroke-width="1.5" />
+  <text x="40.0" y="582.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#FF7A3D" text-anchor="start">Box</text>
+  <text x="990.0" y="582.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="15" font-weight="600" fill="#FF7A3D" text-anchor="start">sync row, ego frame</text>
+  <rect x="314" y="566.0" width="12" height="20" rx="3" fill="none" stroke="#F0560F" stroke-width="2.5" opacity="0.3" />
+  <rect x="514" y="566.0" width="12" height="20" rx="3" fill="none" stroke="#F0560F" stroke-width="2.5" opacity="0.3" />
+  <rect x="714" y="566.0" width="12" height="20" rx="3" fill="none" stroke="#F0560F" stroke-width="2.5" opacity="1" />
+  <rect x="914" y="566.0" width="12" height="20" rx="3" fill="none" stroke="#F0560F" stroke-width="2.5" opacity="0.3" />
+  <path d="M732,576.0 H748" fill="none" stroke="#8A8A86" stroke-width="2.5" stroke-linecap="round" marker-end="url(#mg)" />
+  <rect x="758.5" y="392" width="3" height="212" rx="1.5" fill="#FDB927" opacity="0.85" />
+  <rect x="749" y="412.0" width="22" height="16" rx="3" fill="#FDB927" />
+  <path d="M760,515.0 L769,524.0 L760,533.0 L751,524.0 Z" fill="#F3E9D2" stroke="#0B0B0A" stroke-width="2" />
+</svg>

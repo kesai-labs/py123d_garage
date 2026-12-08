@@ -5,8 +5,8 @@ name: sync_public_nuplan
 description: >-
   Incremental download of a fixed slice of the public kesai-labs/nuplan release
   into $HOME/ci-cache of whichever machine the job landed on: the maps, one
-  train and one val log, and four short nuplan_test logs dense in navtest
-  anchors (478 of them). Side cameras are skipped, nothing in CI reads them.
+  train and one val log, and four short nuplan_test logs. Side cameras are
+  skipped, nothing in CI reads them.
   Exports PUBLIC_NUPLAN_CACHE, a data root holding nuplan/123D. The flock covers
   overlapping jobs, so the first job on a machine downloads while the others wait.
 inputs:
@@ -44,8 +44,8 @@ runs:
           for _attempt in 1 2 3 4 5; do
             hf download kesai-labs/nuplan --repo-type dataset --revision "$REVISION" \
               "${includes[@]}" \
-              --exclude "*/camera.pcam_b0.arrow" --exclude "*/camera.pcam_l1.arrow" --exclude "*/camera.pcam_l2.arrow" \
-              --exclude "*/camera.pcam_r1.arrow" --exclude "*/camera.pcam_r2.arrow" \
+              --exclude "*/camera.pcam_b0.*" --exclude "*/camera.pcam_l1.*" --exclude "*/camera.pcam_l2.*" \
+              --exclude "*/camera.pcam_r1.*" --exclude "*/camera.pcam_r2.*" \
               --local-dir "$cache/nuplan/123D" --max-workers 4 && exit 0
             echo "download attempt $_attempt failed (rate limit?), retrying in 90s"
             sleep 90

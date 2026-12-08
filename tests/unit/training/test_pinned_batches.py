@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, cast
 
 import pytest
@@ -186,3 +187,13 @@ def test_batches_still_arrive_when_page_locking_fails() -> None:
             )
     finally:
         cudart.cudaHostUnregister(buffer.data_ptr())
+
+
+def test_the_slots_live_outside_dev_shm() -> None:
+    # A Slurm job container can put /dev/shm on a disk, which then takes every batch as a write.
+    segments = set(Path("/dev/shm").iterdir())
+    slots = PinnedBatchSlots(2, 4, 2**20, TrainingSample.collate)
+    assert set(Path("/dev/shm").iterdir()) == segments
+    assert slots._buffer.nbytes == 2 * 4 * 2**20  # pyright: ignore[reportPrivateUsage]
+    slots._busy[1, 3] = 1  # pyright: ignore[reportPrivateUsage]
+    assert slots._claim_slot(1) == 0  # pyright: ignore[reportPrivateUsage]

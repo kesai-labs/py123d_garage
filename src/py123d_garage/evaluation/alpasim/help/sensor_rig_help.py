@@ -87,16 +87,20 @@ def rig_camera_metadatas(
     return metadatas
 
 
-def build_ego_metadata(config: EgoVehicleConfig) -> EgoStateSE3Metadata:
+def build_ego_metadata(sensor_rig_file: str, config: EgoVehicleConfig) -> EgoStateSE3Metadata:
     """
-    Builds the ego vehicle metadata, with the IMU at the rear axle.
+    Reads the rig's ego vehicle metadata, so the rear-axle frame sits at the height above the ground it was trained at.
 
     Args:
-        config: the simulated ego vehicle's dimensions.
+        sensor_rig_file: sensor_rig_<dataset>.yaml of the training run.
+        config: the ego vehicle's dimensions for a rig that carries none; the IMU then sits at the rear axle.
 
     Returns:
         the ego metadata.
     """
+    modalities = yaml.safe_load(Path(sensor_rig_file).read_text())["modalities"]
+    if "ego_state_se3" in modalities:
+        return EgoStateSE3Metadata.from_dict(modalities["ego_state_se3"])
     return EgoStateSE3Metadata(
         vehicle_name=config.vehicle_name,
         width=config.width_m,

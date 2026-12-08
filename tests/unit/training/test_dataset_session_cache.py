@@ -8,6 +8,7 @@ from __future__ import annotations
 import pickle
 from dataclasses import dataclass
 from pathlib import Path
+from types import SimpleNamespace
 from typing import cast
 
 import pytest
@@ -25,7 +26,9 @@ from py123d_garage.api.abstract_policy_tensors import (
     AbstractPredictions,
     NavigationConditioning,
 )
+from py123d_garage.cache import CacheStoreReader
 from py123d_garage.config.schema.policy.transfuser_config import TransfuserConfig
+from py123d_garage.py123d_help.scene_readers.ego_state import MissingEgoStatesError
 from py123d_garage.training.dataset import (
     TrainingDataset,
     TrainingSample,
@@ -59,6 +62,8 @@ class _Predictions(AbstractPredictions):
 class _Scene:
     def __init__(self, scene_uuid: str, velocity: float) -> None:
         self.scene_uuid = scene_uuid
+        self.log_name = "log"
+        self.scene_metadata = SimpleNamespace(dataset="test")
         self.velocity = velocity
         self.reads = 0
 
@@ -118,7 +123,11 @@ class _CountingPolicy(AbstractPolicy[_Features, AbstractLabels, _Predictions]):
 def scenes(monkeypatch: pytest.MonkeyPatch) -> list[_Scene]:
     """Two scenes whose target points come from the scene's velocity, counted like a scene read."""
 
-    def from_scene(scene_api: SceneAPI, target_point_distances_m: list[float]) -> NavigationConditioning:
+    def from_scene(
+        scene_api: SceneAPI,
+        target_point_distances_m: list[float],
+        nan_past_route_end: bool = False,
+    ) -> NavigationConditioning:
         scene = cast(_Scene, scene_api)
         scene.reads += 1
         return NavigationConditioning(
@@ -184,6 +193,39 @@ def test_fill_builds_only_the_missing_samples(scenes: list[_Scene], tmp_path: Pa
     assert (scenes[0].reads, scenes[1].reads) == (2, 2)
 
 
+class _CountingStore(CacheStoreReader):
+    """A permanent store without tensors that counts its reads."""
+
+    def __init__(self) -> None:
+        self.tensor_names: frozenset[str] = frozenset()
+        self.reads = 0
+
+    @override
+    def read(self, log_name: str, sample_key: str) -> dict[str, Tensor]:
+        del log_name, sample_key
+        self.reads += 1
+        return {}
+
+
+def test_fill_reads_the_scenes_and_never_the_store(scenes: list[_Scene], tmp_path: Path) -> None:
+    store = _CountingStore()
+    dataset = TrainingDataset(
+        cast("list[SceneAPI]", scenes),
+        _CountingPolicy(),
+        permanent_cache=store,
+        session_cache=FanoutCache(str(tmp_path / "session_cache"), shards=2),
+        check_scene_coverage=False,
+    )
+    assert dataset.fill_session_cache(0, 2) == 2
+    assert store.reads == 0
+    assert (scenes[0].reads, scenes[1].reads) == (2, 2)
+    sample = dataset[0]
+    assert store.reads == 1
+    assert scenes[0].reads == 2
+    torch.testing.assert_close(_velocity(sample), torch.tensor([1.0]))
+    torch.testing.assert_close(sample.navigation.target_points, torch.tensor([[1.0, 0.0]]))
+
+
 _UUIDS = ["00000000-0000-0000-0000-00000000000a", "00000000-0000-0000-0000-00000000000b"]
 
 
@@ -247,6 +289,27 @@ def test_session_blob_round_trips_every_dtype_and_shape() -> None:
         assert torch.equal(decoded[name], tensor), name
 
 
-def test_session_value_of_an_older_run_reads_as_is() -> None:
-    tensors = {"velocity": torch.tensor([1.0])}
-    assert decode_session_tensors(tensors) is tensors
+class _UnlabeledPolicy(_CountingPolicy):
+    """Scene "b" has no logged ego states over its label horizon."""
+
+    @override
+    def build_features(self, scene_api: SceneAPI, cached: dict[str, Tensor]) -> _Features:
+        if cast(_Scene, scene_api).scene_uuid == "b":
+            raise MissingEgoStatesError("no ego states")
+        return super().build_features(scene_api, cached)
+
+
+def test_a_scene_without_label_is_left_out_of_the_fill_and_replaced_in_the_loader(
+    scenes: list[_Scene],
+    tmp_path: Path,
+) -> None:
+    dataset = TrainingDataset(
+        cast("list[SceneAPI]", scenes),
+        _UnlabeledPolicy(),
+        permanent_cache=None,
+        session_cache=FanoutCache(str(tmp_path / "session_cache"), shards=2),
+        check_scene_coverage=False,
+    )
+
+    assert dataset.fill_session_cache(0, 2) == 1
+    torch.testing.assert_close(_velocity(dataset[1]), torch.tensor([1.0]))

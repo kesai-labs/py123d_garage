@@ -15,6 +15,7 @@ from __future__ import annotations
 import collections
 import ctypes
 import logging
+import mmap
 import os
 import time
 import weakref
@@ -59,6 +60,23 @@ def _unregister(cudart: Any, data_ptr: int, registering_pid: int) -> None:
     """
     if os.getpid() == registering_pid:
         cudart.cudaHostUnregister(data_ptr)
+
+
+def _anonymous_shared_bytes(nbytes: int) -> Tensor:
+    """
+    Zero-filled bytes that the workers the DataLoader forks later share with the training process, as anonymous memory.
+
+    torch's share_memory_ puts a segment under /dev/shm, which a Slurm job container can place on a disk (job_container/tmpfs
+    with /dev/shm among its Dirs): the kernel then writes every batch back to that disk at the loader's full rate and
+    throttles the workers behind the disk. An anonymous shared mapping is memory wherever /dev/shm is mounted.
+
+    Args:
+        nbytes: the buffer's size
+
+    Returns:
+        the buffer as a uint8 tensor, which keeps the mapping alive
+    """
+    return torch.frombuffer(mmap.mmap(-1, nbytes, flags=mmap.MAP_SHARED | mmap.MAP_ANONYMOUS), dtype=torch.uint8)
 
 
 @dataclass(frozen=True)
@@ -129,9 +147,13 @@ class PinnedBatchSlots:
         self._slots_per_worker = slots_per_worker
         self._slot_bytes = -(-slot_bytes // _ALIGNMENT) * _ALIGNMENT
         self._collate_fn = collate_fn
-        self._buffer = torch.empty(num_workers * slots_per_worker * self._slot_bytes, dtype=torch.uint8).share_memory_()
+        self._buffer = _anonymous_shared_bytes(num_workers * slots_per_worker * self._slot_bytes)
         # 1 while a slot holds a batch the training process has not copied yet.
-        self._busy = torch.zeros(num_workers, slots_per_worker, dtype=torch.int32).share_memory_()
+        self._busy = (
+            _anonymous_shared_bytes(num_workers * slots_per_worker * torch.int32.itemsize)
+            .view(torch.int32)
+            .view(num_workers, slots_per_worker)
+        )
         # Per process: the worker's next slot.
         self._next_slot = 0
         self._registered = False

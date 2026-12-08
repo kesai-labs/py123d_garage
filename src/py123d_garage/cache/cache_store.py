@@ -37,7 +37,8 @@ LOG = logging.getLogger(__name__)
 
 _MANIFEST_NAME = "manifest.yaml"
 _DATA_FILE_NAME = "data.mdb"
-# Open environments kept per process; reopening one costs ~1.3 ms per read, and 65530 mappings is the kernel limit.
+# Open environments a reader keeps by default. Every open one maps its file: at least 4 kB of page tables and 10 MB of
+# address space each, in every loader worker, and 65530 mappings is the kernel limit.
 _MAX_OPEN_ENVS = 16_384
 # Most chunks one coverage check submits to its process pool; see check_covers.
 _MAX_SUBMITS = 256
@@ -199,6 +200,7 @@ class CacheStoreReader:
         cache_store_root: str | Path,
         cache_signature: dict[str, dict[str, str]],
         mirror_root: str | Path | None = None,
+        max_open_envs: int = _MAX_OPEN_ENVS,
     ) -> None:
         """
         Open a built store.
@@ -207,12 +209,14 @@ class CacheStoreReader:
             cache_store_root: the store's root directory
             cache_signature: the caller's signature, whose tensors read() serves
             mirror_root: node-local directory each log's data file is copied under on first read; None reads in place
+            max_open_envs: logs whose environment stays open; the least recently read one closes past it
 
         Raises:
             FileNotFoundError: if the store was never built
         """
         self._cache_store_root = Path(cache_store_root)
         self._mirror_root = Path(mirror_root) if mirror_root is not None else None
+        self._max_open_envs = max_open_envs
         manifest = read_manifest(self._cache_store_root)
         if manifest is None:
             raise FileNotFoundError(
@@ -272,6 +276,8 @@ class CacheStoreReader:
             samples: (log name, per-log sample key) of each sample
             executor: the threads doing the lookups
         """
+        # Every log of the batch is open at once here; a smaller cap would close the first ones while they are in use.
+        self._max_open_envs = max(self._max_open_envs, len(samples))
         envs = [self._env(log_name) for log_name, _ in samples]
         list(executor.map(self._advise_sample, envs, [sample_key for _, sample_key in samples]))
 
@@ -306,7 +312,7 @@ class CacheStoreReader:
         if env is None:
             env = open_log_read_env(self.log_dir(log_name))
             self._envs[log_name] = env
-            if len(self._envs) > _MAX_OPEN_ENVS:
+            if len(self._envs) > self._max_open_envs:
                 self._envs.popitem(last=False)[1].close()
         else:
             self._envs.move_to_end(log_name)

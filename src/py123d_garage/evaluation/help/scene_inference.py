@@ -111,6 +111,7 @@ def run_shard_inference(
     max_workers: int,
     visualization_dir: Path | None = None,
     nan_past_route_end: bool = False,
+    serve_target_points: bool = True,
 ) -> list[TrajectorySE2]:
     """
     Predicts one trajectory per scene, building the features in loader workers.
@@ -125,6 +126,7 @@ def run_shard_inference(
         visualization_dir: where to write each scene's ground-truth and prediction views as one JPEG; None skips
             the views and the labels they draw.
         nan_past_route_end: serve the target points past the route's end as NaN instead of failing the scene.
+        serve_target_points: False serves every target point as NaN, which the policy reads as no navigation intent.
 
     Returns:
         the predicted trajectory of every scene, in the order the scenes were given.
@@ -147,6 +149,7 @@ def run_shard_inference(
             cache_reader,
             build_labels=visualization_dir is not None,
             nan_past_route_end=nan_past_route_end,
+            serve_target_points=serve_target_points,
         ),
         batch_size=inference_batch_size,
         num_workers=max_workers,
@@ -250,6 +253,7 @@ class OfflineEvaluationDataset(Dataset[SceneSample]):
         cache_reader: CacheStoreReader | None = None,
         build_labels: bool = False,
         nan_past_route_end: bool = False,
+        serve_target_points: bool = True,
     ) -> None:
         """
         Prepares the dataset over the given scenes.
@@ -260,12 +264,15 @@ class OfflineEvaluationDataset(Dataset[SceneSample]):
             cache_reader: the feature cache to read from; None builds every feature from the scene.
             build_labels: whether to also build labels, for the ground-truth views.
             nan_past_route_end: serve the target points past the route's end as NaN instead of failing the scene.
+            serve_target_points: False serves every target point as NaN, which the policy reads as no navigation
+                intent.
         """
         self._scenes = scenes
         self._policy = py123d_garage_policy
         self._cache_reader = cache_reader
         self._build_labels = build_labels
         self._nan_past_route_end = nan_past_route_end
+        self._serve_target_points = serve_target_points
         self._target_point_distances_m: list[float] = (
             py123d_garage_policy.policy_config.required_target_point_distances_m
         )
@@ -304,6 +311,8 @@ class OfflineEvaluationDataset(Dataset[SceneSample]):
             self._target_point_distances_m,
             self._nan_past_route_end,
         )
+        if not self._serve_target_points:
+            navigation = navigation.apply(lambda tensor: torch.full_like(tensor, torch.nan))
         return features, labels, navigation
 
 

@@ -8,11 +8,13 @@ from __future__ import annotations
 
 import gc
 import importlib
+import json
 import logging
 import os
 import sys
 import threading
 import time
+import traceback
 from pathlib import Path
 from time import perf_counter
 from typing import Any, cast
@@ -30,7 +32,7 @@ from typing_extensions import override
 
 from py123d_garage.api.abstract_policy import AnyPolicy
 from py123d_garage.training.dataset import TrainingSample
-from py123d_garage.training.lightning_module import PolicyLightningModule
+from py123d_garage.training.lightning_module import PolicyLightningModule, StepCaptureCallback
 
 LOG = logging.getLogger(__name__)
 
@@ -514,8 +516,11 @@ class FreezeHeapCallback(L.Callback):
         gc.freeze()
 
 
-class ShutdownCompileWorkersCallback(L.Callback):
-    """Shuts Inductor's idle compile worker pool down once the first batch is done; a later compile starts a new one."""
+class ShutdownCompileWorkersCallback(StepCaptureCallback):
+    """
+    Shuts Inductor's idle compile worker pool down once the first batch is done, and again after every later recording
+    of the training step, whose compile starts a new pool.
+    """
 
     def __init__(self) -> None:
         """Set up the shutdown."""
@@ -537,13 +542,22 @@ class ShutdownCompileWorkersCallback(L.Callback):
         self._done = True
         LOG.info("Shut down the compile workers")
 
+    @override
+    def on_after_step_capture(self, trainer: L.Trainer, pl_module: L.LightningModule) -> None:
+        """Shut down the workers a later recording's compile started; the first batch's end covers the first one."""
+        if self._done:
+            shutdown_compile_workers()
+            LOG.info("Shut down the compile workers of the new recording")
 
-class PinMainProcessCallback(L.Callback):
+
+class PinMainProcessCallback(StepCaptureCallback):
     """
     Pins the training thread and the loader's pin-memory thread to a physical core each, after the compile workers forked.
 
     Affinity is per thread, and the two must not share a core's hyperthreads: the training thread spins while it waits
-    for the GPU, and the pin-memory thread, which receives, pins and frees every batch, then falls behind.
+    for the GPU, and the pin-memory thread, which receives, pins and frees every batch, then falls behind. A later
+    recording of the training step compiles again, so the training thread gets its CPUs back for it: the compile workers
+    it forks inherit its affinity.
     """
 
     def __init__(self, training_cpus: set[int], pin_memory_cpus: set[int]) -> None:
@@ -557,6 +571,8 @@ class PinMainProcessCallback(L.Callback):
         self._training_cpus = training_cpus
         self._pin_memory_cpus = pin_memory_cpus
         self._pinned = False
+        # The training thread's CPUs before it was pinned.
+        self._unpinned_cpus: set[int] = set()
         self._pinned_pin_memory_ids: set[int] = set()
 
     @override
@@ -570,6 +586,7 @@ class PinMainProcessCallback(L.Callback):
     ) -> None:
         """Pin the training thread once the first batch is done, and every new loader's pin-memory thread."""
         if not self._pinned:
+            self._unpinned_cpus = os.sched_getaffinity(0)
             os.sched_setaffinity(0, self._training_cpus)
             self._pinned = True
             LOG.info(f"Pinned the training thread to CPUs {sorted(self._training_cpus)}")
@@ -586,6 +603,18 @@ class PinMainProcessCallback(L.Callback):
                 os.sched_setaffinity(native_id, self._pin_memory_cpus)
                 self._pinned_pin_memory_ids.add(native_id)
                 LOG.info(f"Pinned the pin-memory thread to CPUs {sorted(self._pin_memory_cpus)}")
+
+    @override
+    def on_before_step_capture(self, trainer: L.Trainer, pl_module: L.LightningModule) -> None:
+        """Give a pinned training thread its CPUs back while the step compiles."""
+        if self._pinned:
+            os.sched_setaffinity(0, self._unpinned_cpus)
+
+    @override
+    def on_after_step_capture(self, trainer: L.Trainer, pl_module: L.LightningModule) -> None:
+        """Pin the training thread again."""
+        if self._pinned:
+            os.sched_setaffinity(0, self._training_cpus)
 
 
 class RecycleWorkersCallback(L.Callback):
@@ -637,7 +666,7 @@ class StepWatchdogCallback(L.Callback):
         self._running = False
 
     def _watch(self) -> None:
-        """Poll the time since the last batch and exit the process past the limit."""
+        """Poll the time since the last batch and exit the process past the limit, after printing every thread's stack."""
         while self._running:
             time.sleep(min(30.0, self._timeout_s / 4))
             if (
@@ -645,12 +674,24 @@ class StepWatchdogCallback(L.Callback):
                 and self._last_batch_end is not None
                 and perf_counter() - self._last_batch_end > self._timeout_s
             ):
-                sys.stderr.write(
-                    f"=== rank {self._global_rank}: no training batch finished in "
-                    f"{self._timeout_s:.0f} s, aborting ===\n",
-                )
+                sys.stderr.write(self._stacks())
                 sys.stderr.flush()
                 os._exit(1)
+
+    def _stacks(self) -> str:
+        """
+        Format the abort message with the Python stack of every thread of this process, as one string.
+
+        Returns:
+            the message; one write keeps the ranks' messages from interleaving line by line in the shared log
+        """
+        names = {thread.ident: thread.name for thread in threading.enumerate()}
+        parts = [f"=== rank {self._global_rank}: no training batch finished in {self._timeout_s:.0f} s, aborting ===\n"]
+        for ident, frame in sys._current_frames().items():  # pyright: ignore[reportPrivateUsage]
+            parts.append(f"--- rank {self._global_rank} thread {names.get(ident, ident)}\n")
+            parts.extend(traceback.format_stack(frame))
+        parts.append(f"=== rank {self._global_rank}: end of stacks ===\n")
+        return "".join(parts)
 
     @override
     def on_train_start(self, trainer: L.Trainer, pl_module: L.LightningModule) -> None:
@@ -674,6 +715,82 @@ class StepWatchdogCallback(L.Callback):
     def on_train_end(self, trainer: L.Trainer, pl_module: L.LightningModule) -> None:
         """Stop the watchdog thread."""
         self._running = False
+
+
+class OptimizerGroupsCallback(L.Callback):
+    """
+    Records which optimizer and learning rate every parameter trains with, to see a wrong multiplier or a missing
+    exclusion in the first epoch instead of after a run.
+
+    When the training starts, writes optimizer_groups.json to the run dir: per parameter of the first seed's policy its
+    optimizer (muon or adamw), its group's learning rate at its peak, weight decay and number of values. Each epoch,
+    logs per module lr/<module>/<muon|adamw>: the largest learning rate its parameters' groups have at the epoch's end,
+    where a module is the first two parts of a parameter name under bev_encoder and planning_decoder and the first part
+    elsewhere. A Muon matrix steps at its group's rate times its shape factor (training/muon.py), not shown here.
+    """
+
+    def __init__(self, output_dir: Path) -> None:
+        """
+        Initializes the callback.
+
+        Args:
+            output_dir: the run dir the parameter table goes to.
+        """
+        self._output_dir = output_dir
+        # Per param group, the (module, optimizer) pairs of its parameters.
+        self._modules: dict[int, set[tuple[str, str]]] = {}
+
+    @staticmethod
+    def _module(name: str) -> str:
+        parts = name.split(".")
+        return ".".join(parts[:2]) if parts[0] in ("bev_encoder", "planning_decoder") and len(parts) > 2 else parts[0]
+
+    @override
+    def on_train_start(self, trainer: L.Trainer, pl_module: L.LightningModule) -> None:
+        """Map every group to its modules and write the parameter table."""
+        if not trainer.is_global_zero or not trainer.optimizers:
+            return
+        policies = cast(PolicyLightningModule, pl_module).policies
+        names: dict[int, str] = {}
+        for policy in policies:
+            raw = cast(torch.nn.Module, getattr(policy, "_orig_mod", policy))
+            names.update({id(parameter): name for name, parameter in raw.named_parameters()})
+        first_policy = cast(torch.nn.Module, getattr(policies[0], "_orig_mod", policies[0]))
+        first = {id(parameter) for parameter in first_policy.parameters()}
+        table: list[dict[str, Any]] = []
+        for index, group in enumerate(trainer.optimizers[0].param_groups):
+            optimizer = "muon" if group.get("use_muon") else "adamw"
+            for parameter in group["params"]:
+                name = names.get(id(parameter))
+                if name is None:
+                    continue
+                self._modules.setdefault(index, set()).add((self._module(name), optimizer))
+                if id(parameter) in first:
+                    table.append(
+                        {
+                            "name": name,
+                            "optimizer": optimizer,
+                            "peak_lr": group.get("initial_lr", group["lr"]),
+                            "weight_decay": group.get("weight_decay", 0.0),
+                            "numel": parameter.numel(),
+                        },
+                    )
+        self._output_dir.mkdir(parents=True, exist_ok=True)
+        path = self._output_dir / "optimizer_groups.json"
+        path.write_text(json.dumps(sorted(table, key=lambda row: row["name"]), indent=1))
+        LOG.info(f"Optimizer groups of {len(table)} parameters written to {path}")
+
+    @override
+    def on_train_epoch_end(self, trainer: L.Trainer, pl_module: L.LightningModule) -> None:
+        """Log the largest learning rate per module and optimizer."""
+        if not trainer.is_global_zero or not trainer.optimizers or not self._modules:
+            return
+        rates: dict[str, float] = {}
+        for index, group in enumerate(trainer.optimizers[0].param_groups):
+            for module, optimizer in self._modules.get(index, ()):
+                key = f"lr/{module}/{optimizer}"
+                rates[key] = max(rates.get(key, 0.0), float(group["lr"]))
+        pl_module.log_dict(rates, on_step=False, on_epoch=True, rank_zero_only=True)  # pyright: ignore[reportUnknownMemberType]
 
 
 class EpochLoggingCallback(L.Callback):

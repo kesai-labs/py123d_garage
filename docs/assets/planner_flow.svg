@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 540" width="1200" height="540">
+  <defs>
+    <marker id="mg" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible">
+      <path d="M0 0 L4 2 L0 4 Z" fill="#8A8A86" />
+    </marker>
+    <marker id="my" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible">
+      <path d="M0 0 L4 2 L0 4 Z" fill="#FDB927" />
+    </marker>
+    <marker id="mo" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible">
+      <path d="M0 0 L4 2 L0 4 Z" fill="#F0560F" />
+    </marker>
+    <marker id="mc" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible">
+      <path d="M0 0 L4 2 L0 4 Z" fill="#F3E9D2" />
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="1200" height="540" rx="24" fill="#0B0B0A" />
+  <path d="M820,190 L820,58 Q820,40 802,40 L161,40 Q143,40 143,58 L143,96" fill="none" stroke="#F0560F" stroke-width="3" stroke-linecap="round" stroke-dasharray="10 8" marker-end="url(#mo)" />
+  <text x="480.0" y="30.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#FF7A3D" text-anchor="middle">Repeat 8 times</text>
+  <rect x="49.0" y="101.0" width="188.0" height="138.0" rx="14" fill="#15130C" stroke="#3A3524" stroke-width="1.5" />
+  <path d="M89,101 V239 M143,101 V239 M197,101 V239 M49,147 H237 M49,193 H237" fill="none" stroke="#211D12" stroke-width="1.5" stroke-linecap="round" />
+  <circle cx="115.9" cy="128.7" r="5" fill="#FDB927" />
+  <circle cx="166.2" cy="122.1" r="5" fill="#FDB927" />
+  <circle cx="148.5" cy="146.7" r="5" fill="#FDB927" />
+  <circle cx="74.9" cy="158.6" r="5" fill="#FDB927" />
+  <circle cx="71.8" cy="152.4" r="5" fill="#FDB927" />
+  <circle cx="76.8" cy="123.6" r="5" fill="#FDB927" />
+  <circle cx="131.4" cy="185.5" r="5" fill="#F0560F" />
+  <circle cx="85.1" cy="134.8" r="5" fill="#F0560F" />
+  <circle cx="162.6" cy="195.6" r="5" fill="#F0560F" />
+  <circle cx="154.9" cy="149.3" r="5" fill="#F0560F" />
+  <circle cx="216.3" cy="119.9" r="4" fill="#F3E9D2" />
+  <circle cx="198.2" cy="140.3" r="4" fill="#F3E9D2" />
+  <circle cx="88.2" cy="125.9" r="4" fill="#F3E9D2" />
+  <circle cx="113.5" cy="184.6" r="4" fill="#F3E9D2" />
+  <rect x="134" y="208" width="18" height="26" rx="4" fill="#F3E9D2" />
+  <text x="143.0" y="268.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#F6F1E4" text-anchor="middle">Noisy plan</text>
+  <rect x="49.0" y="331.0" width="188.0" height="128.0" rx="14" fill="#15130C" stroke="#3A3524" stroke-width="1.5" />
+  <rect x="64" y="350" width="10" height="10" rx="2" fill="#FDB927" />
+  <rect x="64" y="364" width="10" height="10" rx="2" fill="#FDB927" />
+  <rect x="64" y="378" width="10" height="10" rx="2" fill="#FDB927" />
+  <rect x="64" y="392" width="10" height="10" rx="2" fill="#FDB927" />
+  <rect x="64" y="406" width="10" height="10" rx="2" fill="#FDB927" />
+  <rect x="64" y="420" width="10" height="10" rx="2" fill="#FDB927" />
+  <rect x="78" y="350" width="10" height="10" rx="2" fill="#FDB927" />
+  <rect x="78" y="364" width="10" height="10" rx="2" fill="#FDB927" />
+  <rect x="78" y="378" width="10" height="10" rx="2" fill="#FDB927" />
+  <rect x="78" y="392" width="10" height="10" rx="2" fill="#FDB927" />
+  <rect x="78" y="406" width="10" height="10" rx="2" fill="#FDB927" />
+  <rect x="78" y="420" width="10" height="10" rx="2" fill="#FDB927" />
+  <rect x="92" y="350" width="10" height="10" rx="2" fill="#FDB927" />
+  <rect x="92" y="364" width="10" height="10" rx="2" fill="#FDB927" />
+  <rect x="92" y="378" width="10" height="10" rx="2" fill="#FDB927" />
+  <rect x="92" y="392" width="10" height="10" rx="2" fill="#FDB927" />
+  <rect x="92" y="406" width="10" height="10" rx="2" fill="#FDB927" />
+  <rect x="92" y="420" width="10" height="10" rx="2" fill="#FDB927" />
+  <rect x="106" y="350" width="10" height="10" rx="2" fill="#FDB927" />
+  <rect x="106" y="364" width="10" height="10" rx="2" fill="#FDB927" />
+  <rect x="106" y="378" width="10" height="10" rx="2" fill="#FDB927" />
+  <rect x="106" y="392" width="10" height="10" rx="2" fill="#FDB927" />
+  <rect x="106" y="406" width="10" height="10" rx="2" fill="#FDB927" />
+  <rect x="106" y="420" width="10" height="10" rx="2" fill="#FDB927" />
+  <rect x="120" y="350" width="10" height="10" rx="2" fill="#FDB927" />
+  <rect x="120" y="364" width="10" height="10" rx="2" fill="#FDB927" />
+  <rect x="120" y="378" width="10" height="10" rx="2" fill="#FDB927" />
+  <rect x="120" y="392" width="10" height="10" rx="2" fill="#FDB927" />
+  <rect x="120" y="406" width="10" height="10" rx="2" fill="#FDB927" />
+  <rect x="120" y="420" width="10" height="10" rx="2" fill="#FDB927" />
+  <rect x="134" y="350" width="10" height="10" rx="2" fill="#FDB927" />
+  <rect x="134" y="364" width="10" height="10" rx="2" fill="#FDB927" />
+  <rect x="134" y="378" width="10" height="10" rx="2" fill="#FDB927" />
+  <rect x="134" y="392" width="10" height="10" rx="2" fill="#FDB927" />
+  <rect x="134" y="406" width="10" height="10" rx="2" fill="#FDB927" />
+  <rect x="134" y="420" width="10" height="10" rx="2" fill="#FDB927" />
+  <path d="M168,384 A16,16 0 0 1 200,384" fill="none" stroke="#F3E9D2" stroke-width="3.5" stroke-linecap="round" />
+  <path d="M184,384 L193,372" stroke="#F3E9D2" stroke-width="3.5" stroke-linecap="round" />
+  <path d="M176,448 C176,432 190,428 190,416" fill="none" stroke="#F0560F" stroke-width="3" stroke-dasharray="2 6" stroke-linecap="round" />
+  <circle cx="190" cy="410" r="6" fill="#F0560F" />
+  <text x="143.0" y="488.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#F6F1E4" text-anchor="middle">Scene tokens</text>
+  <text x="143.0" y="510.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="400" fill="#A8A396" text-anchor="middle">BEV, speed, target points</text>
+  <rect x="301.0" y="97.0" width="398.0" height="398.0" rx="22" fill="none" stroke="#55524A" stroke-width="1.5" stroke-dasharray="8 6" />
+  <rect x="464.0" y="82" width="72" height="28" rx="14" fill="#1A1915" />
+  <text x="500.0" y="102.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#FDB927" text-anchor="middle">× 6</text>
+  <rect x="329.0" y="137.0" width="238.0" height="74.0" rx="12" fill="#1A1505" stroke="#FDB927" stroke-width="1.5" />
+  <text x="348.0" y="168.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="18" font-weight="700" fill="#FDB927" text-anchor="start">Self-attention</text>
+  <text x="348.0" y="192.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="400" fill="#D8D2C2" text-anchor="start">plan tokens read each other</text>
+  <rect x="329.0" y="247.0" width="238.0" height="74.0" rx="12" fill="#1D0C04" stroke="#F0560F" stroke-width="1.5" />
+  <text x="348.0" y="278.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="18" font-weight="700" fill="#FF7A3D" text-anchor="start">Cross-attention</text>
+  <text x="348.0" y="302.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="400" fill="#D8D2C2" text-anchor="start">plan tokens read the scene</text>
+  <rect x="329.0" y="357.0" width="238.0" height="54.0" rx="12" fill="#1A1A19" stroke="#3B3B3A" stroke-width="1.5" />
+  <text x="448.0" y="390.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="400" fill="#D8D2C2" text-anchor="middle">Feed-forward</text>
+  <path d="M448,214 V242" fill="none" stroke="#8A8A86" stroke-width="2.5" stroke-linecap="round" marker-end="url(#mg)" />
+  <path d="M448,324 V352" fill="none" stroke="#8A8A86" stroke-width="2.5" stroke-linecap="round" marker-end="url(#mg)" />
+  <path d="M238,170 L320,170" fill="none" stroke="#8A8A86" stroke-width="2.5" stroke-linecap="round" marker-end="url(#mg)" />
+  <path d="M238,395 C270,395 270,284 320,284" fill="none" stroke="#8A8A86" stroke-width="2.5" stroke-linecap="round" marker-end="url(#mg)" />
+  <circle cx="636" cy="386" r="26" fill="#151514" stroke="#3B3B3A" stroke-width="4" />
+  <path d="M636,360 A26,26 0 1 1 610,386" fill="none" stroke="#FDB927" stroke-width="4" stroke-linecap="round" />
+  <path d="M636,386 L622,386" stroke="#F3E9D2" stroke-width="3" stroke-linecap="round" />
+  <circle cx="636" cy="386" r="4" fill="#F3E9D2" />
+  <text x="636.0" y="436.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#F6F1E4" text-anchor="middle">Flow time</text>
+  <text x="636.0" y="458.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="400" fill="#A8A396" text-anchor="middle">0 to 1</text>
+  <path d="M636,356 V174 H578" fill="none" stroke="#8A8A86" stroke-width="2" stroke-linecap="round" stroke-dasharray="1 7" marker-end="url(#mg)" />
+  <path d="M636,356 V284 H578" fill="none" stroke="#8A8A86" stroke-width="2" stroke-linecap="round" stroke-dasharray="1 7" marker-end="url(#mg)" />
+  <path d="M606,386 H578" fill="none" stroke="#8A8A86" stroke-width="2" stroke-linecap="round" stroke-dasharray="1 7" marker-end="url(#mg)" />
+  <rect x="741.0" y="171.0" width="158.0" height="158.0" rx="14" fill="#15130C" stroke="#3A3524" stroke-width="1.5" />
+  <path d="M820,320 C820,280 826,240 870,196" fill="none" stroke="#4A4430" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="6 7" />
+  <path d="M780,302 l18,1" fill="none" stroke="#FDB927" stroke-width="2.5" stroke-linecap="round" marker-end="url(#my)" />
+  <circle cx="780" cy="302" r="5" fill="#FDB927" />
+  <path d="M858,290 l-18,-4" fill="none" stroke="#FDB927" stroke-width="2.5" stroke-linecap="round" marker-end="url(#my)" />
+  <circle cx="858" cy="290" r="5" fill="#FDB927" />
+  <path d="M786,256 l18,4" fill="none" stroke="#FDB927" stroke-width="2.5" stroke-linecap="round" marker-end="url(#my)" />
+  <circle cx="786" cy="256" r="5" fill="#FDB927" />
+  <path d="M870,258 l-18,-12" fill="none" stroke="#FDB927" stroke-width="2.5" stroke-linecap="round" marker-end="url(#my)" />
+  <circle cx="870" cy="258" r="5" fill="#FDB927" />
+  <path d="M814,206 l18,10" fill="none" stroke="#FDB927" stroke-width="2.5" stroke-linecap="round" marker-end="url(#my)" />
+  <circle cx="814" cy="206" r="5" fill="#FDB927" />
+  <path d="M886,232 l-10,-14" fill="none" stroke="#FDB927" stroke-width="2.5" stroke-linecap="round" marker-end="url(#my)" />
+  <circle cx="886" cy="232" r="5" fill="#FDB927" />
+  <text x="820.0" y="362.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#F6F1E4" text-anchor="middle">Velocity</text>
+  <text x="820.0" y="384.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="400" fill="#A8A396" text-anchor="middle">one push per point</text>
+  <path d="M700,250 L730,250" fill="none" stroke="#8A8A86" stroke-width="2.5" stroke-linecap="round" marker-end="url(#mg)" />
+  <path d="M820,170 V60" fill="none" stroke="#F0560F" stroke-width="3" stroke-linecap="round" stroke-dasharray="10 8" />
+  <rect x="951.0" y="131.0" width="208.0" height="298.0" rx="18" fill="#15130C" stroke="#FDB927" stroke-width="1.5" />
+  <text x="1055.0" y="164.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#F6F1E4" text-anchor="middle">Plan after 8 steps</text>
+  <rect x="965.0" y="185.0" width="180.0" height="64.0" rx="12" fill="#1F1C12" stroke="#FDB927" stroke-width="1.5" />
+  <circle cx="984" cy="237" r="4" fill="#FDB927" />
+  <circle cx="986" cy="225" r="4" fill="#FDB927" />
+  <circle cx="991" cy="214" r="4" fill="#FDB927" />
+  <circle cx="999" cy="205" r="4" fill="#FDB927" />
+  <circle cx="1010" cy="199" r="4" fill="#FDB927" />
+  <text x="1032.0" y="223.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#FDB927" text-anchor="start">Waypoints</text>
+  <rect x="965.0" y="263.0" width="180.0" height="64.0" rx="12" fill="#1F1C12" stroke="#F0560F" stroke-width="1.5" />
+  <circle cx="996" cy="295" r="15" fill="none" stroke="#F0560F" stroke-width="3.5" />
+  <path d="M981,295 H1011 M996,295 V310" stroke="#F0560F" stroke-width="3.5" stroke-linecap="round" />
+  <circle cx="996" cy="295" r="4" fill="#F0560F" />
+  <text x="1032.0" y="301.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#FF7A3D" text-anchor="start">Actions</text>
+  <rect x="965.0" y="341.0" width="180.0" height="64.0" rx="12" fill="#1F1C12" stroke="#F3E9D2" stroke-width="1.5" />
+  <path d="M986,393 C986,375 994,363 1012,355" fill="none" stroke="#F3E9D2" stroke-width="3.5" stroke-linecap="round" />
+  <text x="1032.0" y="379.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#F3E9D2" text-anchor="start">Path</text>
+  <path d="M900,250 L940,250" fill="none" stroke="#8A8A86" stroke-width="2.5" stroke-linecap="round" marker-end="url(#mg)" />
+</svg>

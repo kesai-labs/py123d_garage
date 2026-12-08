@@ -8,7 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from py123d_garage.training.train import Ranks, _cpu_partition, launcher_ranks
+from py123d_garage.training import train
+from py123d_garage.training.train import Ranks, _cpu_partition, _sharing_ranks, launcher_ranks
 
 _LAUNCHER_VARIABLES = (
     "SLURM_PROCID",
@@ -62,6 +63,7 @@ def _fake_topology(monkeypatch: pytest.MonkeyPatch, affinity: set[int]) -> None:
         return f"{cpu % 8},{cpu % 8 + 8}"
 
     monkeypatch.setattr(os, "cpu_count", lambda: 16)
+    monkeypatch.setattr(train, "_job_cpus", lambda: set(range(16)))
     monkeypatch.setattr(os, "sched_getaffinity", lambda pid: affinity)
     monkeypatch.setattr(Path, "read_text", thread_siblings)
 
@@ -75,6 +77,23 @@ def test_cpu_partition_slices_a_shared_node_per_local_rank(monkeypatch: pytest.M
 def test_cpu_partition_keeps_a_bound_cpu_set_whole(monkeypatch: pytest.MonkeyPatch) -> None:
     _fake_topology(monkeypatch, set(range(8)))
     assert _cpu_partition(Ranks(1, 2, 1, 2)) == (({6}, {7}), {0, 1, 2, 3, 4, 5})
+
+
+def test_cpu_partition_slices_a_socket_among_the_ranks_sharing_it(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Four ranks of a 32-CPU job got one socket's 16 CPUs each pair: a pair cuts its socket in two."""
+    _fake_topology(monkeypatch, set(range(16)))
+    monkeypatch.setattr(train, "_job_cpus", lambda: set(range(32)))
+    assert _cpu_partition(Ranks(0, 4, 0, 4)) == (({2, 10}, {3, 11}), {0, 1, 8, 9})
+    assert _cpu_partition(Ranks(1, 4, 1, 4)) == (({6, 14}, {7, 15}), {4, 5, 12, 13})
+    # The other socket's pair slices its own set the same way.
+    assert _cpu_partition(Ranks(2, 4, 2, 4)) == (({2, 10}, {3, 11}), {0, 1, 8, 9})
+
+
+def test_sharing_ranks_from_the_set_sizes() -> None:
+    assert _sharing_ranks(448, 448, 8) == 8  # every rank got the whole node
+    assert _sharing_ranks(224, 448, 8) == 4  # a socket each
+    assert _sharing_ranks(56, 448, 8) == 1  # bound per task
+    assert _sharing_ranks(144, 144, 8) == 8  # an exclusive node
 
 
 def test_cpu_partition_needs_four_cores_per_rank(monkeypatch: pytest.MonkeyPatch) -> None:

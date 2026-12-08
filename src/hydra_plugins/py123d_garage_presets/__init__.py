@@ -1,7 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright (c) 2026 KE:SAI
 
-"""The Python presets as Hydra config options: <group>=<module:function> composes what the factory builds."""
+"""
+The Python presets as Hydra config options: <group>=<module:function> composes what the factory builds, and
+<group>='<module:function>(name=value, ...)', quoted for Hydra, what it builds with those keyword arguments.
+"""
 
 from __future__ import annotations
 
@@ -15,7 +18,7 @@ from typing_extensions import override
 from py123d_garage.common.config_help.preset_handling import preset_values
 
 # Hydra asks whether the left side of an override names a group, so a key like seed must not answer yes.
-PRESET_GROUPS = frozenset({"preset", "training", "evaluation"})
+PRESET_GROUPS = frozenset({"preset", "training", "evaluation", "data_generation"})
 
 
 class PresetConfigSource(ConfigSource):
@@ -30,7 +33,8 @@ class PresetConfigSource(ConfigSource):
     @override
     def load_config(self, config_path: str) -> ConfigResult:
         """Builds the config of the preset factory named by the last path element."""
-        target = config_path.rpartition("/")[2].removesuffix(".yaml")
+        # The group is the first path element: the arguments may hold slashes.
+        target = config_path.partition("/")[2].removesuffix(".yaml")
         return ConfigResult(
             config=OmegaConf.create(preset_values(target)),
             path=self.full_path(),
@@ -51,7 +55,7 @@ class PresetConfigSource(ConfigSource):
     @override
     def is_config(self, config_path: str) -> bool:
         """Whether the last path element is a module:function preset."""
-        return ":" in config_path.rpartition("/")[2]
+        return ":" in config_path.partition("/")[2]
 
     @override
     def list(self, config_path: str, results_filter: ObjectType | None) -> list[str]:

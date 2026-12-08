@@ -10,13 +10,13 @@ import numpy as np
 import numpy.typing as npt
 from py123d.api import SceneAPI
 from py123d.api.scene.arrow.utils.route_utils import interpolate_route_at_arc
-from py123d.datatypes import EgoStateSE3
 from py123d.geometry import PoseSE2
 from py123d.geometry.transform import (
     abs_to_rel_se2_array,
 )
 
 from py123d_garage.datatypes.numerics import NonNegativeFloat, PositiveFloat
+from py123d_garage.py123d_help.scene_readers.ego_state import anchor_ego_state_se3
 
 
 class InsufficientRouteError(ValueError):
@@ -62,12 +62,15 @@ def get_target_point_poses(
     """
     if not target_point_distances_m:
         return np.zeros((0, 3), dtype=np.float32)
-    initial_ego_state_se3: EgoStateSE3 | None = scene_api.get_ego_state_se3_at_iteration(0)
-    assert initial_ego_state_se3 is not None, "Ego state should be available for target-point computation!"
-    origin_pose_se2: PoseSE2 = initial_ego_state_se3.rear_axle_se2
+    origin_pose_se2: PoseSE2 = anchor_ego_state_se3(scene_api).rear_axle_se2
 
     route = scene_api.get_route()
     progress_m = scene_api.get_route_progress_at_iteration(0)
+    row_ego_state_se3 = scene_api.get_ego_state_se3_at_iteration(0)
+    if progress_m is not None and row_ego_state_se3 is not None:
+        # The progress is the sync row's; the anchor lies the ego's forward travel between the two further along.
+        forward_m = abs_to_rel_se2_array(row_ego_state_se3.rear_axle_se2, origin_pose_se2.array[None])[0, 0]
+        progress_m = max(progress_m + float(forward_m), 0.0)
     if route is None or progress_m is None:
         if nan_past_route_end:
             return np.full((len(target_point_distances_m), 3), np.nan, dtype=np.float32)

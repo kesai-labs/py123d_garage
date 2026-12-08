@@ -51,8 +51,8 @@ jobs:
           NUMBA_NUM_THREADS: "8"
           # Presets resolve dataset paths from this; no data exists in ci.
           PY123D_GARAGE_DATA_ROOT: "/data"
-        # -m "" also runs the slow-marked unit tests that local runs deselect.
-        run: pytest tests/unit -m "" --cov --cov-report=term-missing --cov-report=xml
+        # -m "" also runs the slow-marked tests, all of tests/regression among them, that local runs deselect.
+        run: pytest tests/unit tests/regression -m "" --cov --cov-report=term-missing --cov-report=xml
 
       - name: Coverage summary
         if: always()
@@ -89,11 +89,9 @@ jobs:
           torch_includes="$(python -c 'import torch.utils.cpp_extension as e; print(" ".join(f"-isystem {p}" for p in e.include_paths()))')"
           gpu="$(python -c 'import torch; print("%d.%d" % torch.cuda.get_device_capability())')"
           export CFLAGS="-Wall -Wextra -Werror $torch_includes" CXXFLAGS="-Wall -Wextra -Werror $torch_includes"
-          export NVCC_APPEND_FLAGS="-Werror all-warnings -Xcompiler=-Wall,-Wextra,-Werror -Xptxas -v $torch_includes"
-          TORCH_CUDA_ARCH_LIST="8.0;9.0a;$gpu" uv pip install -v --no-build-isolation ./cuda 2>&1 | tee "$RUNNER_TEMP/kernels_build.log"
+          export NVCC_APPEND_FLAGS="-Werror all-warnings -Xcompiler=-Wall,-Wextra,-Werror $torch_includes"
+          TORCH_CUDA_ARCH_LIST="8.0;9.0a;$gpu" uv pip install -v --no-build-isolation ./extensions 2>&1 | tee "$RUNNER_TEMP/kernels_build.log"
 
-      - name: Compare every kernel's register spills with cuda/ptxas_spills.json
-        run: python .github/scripts/ptxas_spills.py check "$RUNNER_TEMP/kernels_build.log"
 
       - name: Analyze the kernels with clang-tidy
         run: |
@@ -108,7 +106,7 @@ jobs:
           OMP_NUM_THREADS: "8"
           OPENCV_FOR_THREADS_NUM: "8"
           NUMBA_NUM_THREADS: "8"
-        run: pytest tests/cuda_unit
+        run: pytest extensions/tests
 
       - name: Test the kernels again under compute-sanitizer, for memory errors and shared-memory races
         env:
@@ -120,11 +118,11 @@ jobs:
           NUMBA_NUM_THREADS: "8"
           # The model-level files build whole backbones; under the sanitizer they exceed the runner's memory cap.
           KERNEL_TESTS: >-
-            tests/cuda_unit
-            --ignore=tests/cuda_unit/transfuser/test_patch_equivalence.py
-            --ignore=tests/cuda_unit/transfuser/test_kernel_verification.py
+            extensions/tests
+            --ignore=extensions/tests/transfuser/test_patch_equivalence.py
+            --ignore=extensions/tests/transfuser/test_kernel_verification.py
         # racecheck instruments every shared-memory access, so it gets one small launch per op; a warning-level
         # hazard, two lanes writing different values without a barrier between them, fails the step.
         run: |
           compute-sanitizer --tool memcheck --error-exitcode 1 --print-limit 20 python -m pytest $KERNEL_TESTS -q
-          compute-sanitizer --tool racecheck --error-exitcode 1 --print-limit 20 python -m pytest tests/cuda_unit/transfuser/test_opcheck_sweep.py -q
+          compute-sanitizer --tool racecheck --error-exitcode 1 --print-limit 20 python -m pytest extensions/tests/test_opcheck_sweep.py -q

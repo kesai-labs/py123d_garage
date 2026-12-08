@@ -13,7 +13,13 @@ import pytest
 import torch
 
 from py123d_garage.training import checkpointing
-from py123d_garage.training.checkpointing import merged_resume_checkpoint, split_checkpoint
+from py123d_garage.training.checkpointing import (
+    averaged_model_files,
+    merged_resume_checkpoint,
+    prune_checkpoints,
+    save_averaged_models,
+    split_checkpoint,
+)
 
 _SEEDS = [0, 1]
 _FIRST_RAW_KEYS = ["layer.weight", "layer.weight"]
@@ -67,11 +73,12 @@ def test_merge_takes_the_newest_epoch_and_refuses_other_seeds(tmp_path: Path) ->
         merged_resume_checkpoint(tmp_path, [0], global_rank=0)
 
 
-def test_merge_returns_none_without_a_complete_epoch(tmp_path: Path) -> None:
+def test_merge_returns_none_without_a_checkpoint_and_fails_on_an_incomplete_one(tmp_path: Path) -> None:
     assert merged_resume_checkpoint(tmp_path, _SEEDS, global_rank=0) is None
     split_checkpoint(_checkpoint(), _FIRST_RAW_KEYS, _SEEDS, tmp_path, 3)
     (tmp_path / "model_1_0003.pth").unlink()
-    assert merged_resume_checkpoint(tmp_path, _SEEDS, global_rank=0) is None
+    with pytest.raises(FileNotFoundError, match=r"model_1_0003\.pth"):
+        merged_resume_checkpoint(tmp_path, _SEEDS, global_rank=0)
 
 
 def test_other_ranks_wait_for_rank_zeros_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -81,3 +88,18 @@ def test_other_ranks_wait_for_rank_zeros_file(tmp_path: Path, monkeypatch: pytes
         merged_resume_checkpoint(tmp_path, _SEEDS, global_rank=1)
     merged_file = merged_resume_checkpoint(tmp_path, _SEEDS, global_rank=0)
     assert merged_resume_checkpoint(tmp_path, _SEEDS, global_rank=1) == merged_file
+
+
+def test_averaged_models_are_saved_prefix_free_and_pruned_with_the_model_files(tmp_path: Path) -> None:
+    split_checkpoint(_checkpoint(), _FIRST_RAW_KEYS, _SEEDS, tmp_path, 3)
+    state_dicts = [{"layer.weight": torch.full((2, 2), 0.5 + seed)} for seed in _SEEDS]
+    save_averaged_models(tmp_path, 3, _SEEDS, 0.9995, state_dicts)
+    files = averaged_model_files(tmp_path, 3, _SEEDS, 0.9995)
+    assert files == [tmp_path / "model_ema0.9995_0_0003.pth", tmp_path / "model_ema0.9995_1_0003.pth"]
+    for file, state_dict in zip(files, state_dicts, strict=True):
+        assert torch.equal(torch.load(file, weights_only=True)["layer.weight"], state_dict["layer.weight"])
+    merged_file = merged_resume_checkpoint(tmp_path, _SEEDS, global_rank=0)
+    assert merged_file is not None
+    prune_checkpoints(tmp_path, 4, keep_epochs=[])
+    assert not any(file.exists() for file in files)
+    assert not (tmp_path / "model_0_0003.pth").exists()

@@ -3,71 +3,26 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field, fields
+from dataclasses import dataclass, field
 
-from py123d_garage.datatypes.numerics import NonNegativeFloat, PositiveInt
+from py123d_garage.datatypes.numerics import NonNegativeFloat, PositiveFloat
 
 
 @dataclass
 class PhotometricAugmentationConfig:
-    """Chance of each photometric effect on the training camera batch, per camera tile or per frame."""
+    """
+    Limits of the encoder traces on the training camera batch; every camera frame draws its own strength below them.
 
-    @property
-    def effect_probabilities(self) -> dict[str, float]:
-        """The chance of each effect by effect name: the *_probability fields without the suffix."""
-        return {
-            config_field.name.removesuffix("_probability"): getattr(self, config_field.name)
-            for config_field in fields(self)
-            if config_field.name.endswith("_probability")
-        }
+    The defaults change a frame about as much as a video encoder does (37 dB median against the input at 352 x 256).
+    """
 
-    # Most effects of one category (lens, render, softness, colour, sensor) on one camera.
-    max_effects_per_category: PositiveInt = 2
-    # Most effects on one camera in all, the scene effects aside.
-    max_effects_per_camera: PositiveInt = 2
-    # Chance that a sample gets no effect at all.
-    clean_fraction: NonNegativeFloat = 0.25
-
-    # Chance of a darker scene, once per frame.
-    low_light_probability: NonNegativeFloat = 0.13
-    # Chance of haze over the scene, once per frame.
-    haze_probability: NonNegativeFloat = 0.13
-    # Chance of a brighter or darker exposure, per camera since each camera exposes on its own.
-    exposure_probability: NonNegativeFloat = 0.28
-    # Chance of a white balance shift, per camera.
-    white_balance_probability: NonNegativeFloat = 0.28
-    # Chance of a saturation change, per camera.
-    saturation_probability: NonNegativeFloat = 0.28
-    # Chance of a gamma change, per camera.
-    gamma_probability: NonNegativeFloat = 0.21
-    # Chance of blown-out highlights, per camera.
-    overexposure_probability: NonNegativeFloat = 0.04
-    # Chance of a down- and up-scaled, softer image, per camera.
-    low_resolution_probability: NonNegativeFloat = 0.14
-    # Chance of blocky 2x or 3x pixels, as a low-bitrate stream shows, per camera.
-    pixelate_probability: NonNegativeFloat = 0.08
-    # Chance of a blur, per camera.
-    blur_probability: NonNegativeFloat = 0.21
-    # Chance of a motion blur, per camera.
-    motion_blur_probability: NonNegativeFloat = 0.21
-    # Chance of brightness noise, per camera.
-    sensor_noise_probability: NonNegativeFloat = 0.28
-    # Chance of colour noise, per camera.
-    chroma_noise_probability: NonNegativeFloat = 0.13
-    # Chance of a vignette, per camera.
-    vignette_probability: NonNegativeFloat = 0.18
-    # Chance of the dark corners of a wide-angle lens, which the Physical-AI-AV and NuRec front cameras show.
-    dark_corners_probability: NonNegativeFloat = 0.18
-    # Chance of colour fringes at edges, per camera.
-    chromatic_aberration_probability: NonNegativeFloat = 0.07
-    # Chance of light bleeding around bright areas, per camera.
-    bloom_probability: NonNegativeFloat = 0.24
-    # Chance of a sun flare with lens ghosts, once per frame.
-    glare_probability: NonNegativeFloat = 0.11
-    # Chance of blurry spots from dirt or water drops on the lens, per camera.
-    lens_blobs_probability: NonNegativeFloat = 0.13
-    # Chance of the soft look of a rendered view (Gaussian splatting, neural reconstruction), per camera.
-    render_soft_probability: NonNegativeFloat = 0.42
+    # Largest share of a frame replaced by its resample from half the resolution, the softness of a scaled or
+    # rendered source; 0 turns the softening off.
+    max_softening: NonNegativeFloat = 0.3
+    # Strongest grain in gray levels of 255, the sensor noise an encoder left in; 0 turns the grain off.
+    max_noise_std: NonNegativeFloat = 3.0
+    # Lowest JPEG quality of a frame, of 100, the texture an encoder's quantization removes; 100 turns it off.
+    min_jpeg_quality: PositiveFloat = 75.0
 
 
 @dataclass
@@ -88,9 +43,9 @@ class HoodSwapConfig:
 class CameraAugmentationConfig:
     """Augmentation of the camera batch during training; each policy hands over its camera layout."""
 
-    # Apply the photometric effects: real camera conditions and artifacts of rendered views.
-    photometric_augmentation: bool = False
-    # Chances of the photometric effects.
+    # Apply the photometric effects: the traces of image and video encoders, drawn anew for every camera frame.
+    photometric_augmentation: bool = True
+    # Limits of the photometric effects.
     photometric_augmentation_config: PhotometricAugmentationConfig = field(
         default_factory=PhotometricAugmentationConfig,
     )

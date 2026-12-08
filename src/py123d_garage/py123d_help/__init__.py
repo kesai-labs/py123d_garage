@@ -16,10 +16,7 @@ from py123d_garage.py123d_help.scene_builders import (
 )
 from py123d_garage.py123d_help.scene_filters import (
     GarageSceneFilter,
-    has_box_detections,
-    is_navtest_scene,
     is_not_nurec_clip,
-    is_nurec_hard_scene,
     plausible_ego_motion,
     plausible_route,
 )
@@ -40,10 +37,7 @@ __all__ = [
     "find_log_names",
     "get_target_point_poses",
     "get_target_points",
-    "has_box_detections",
-    "is_navtest_scene",
     "is_not_nurec_clip",
-    "is_nurec_hard_scene",
     "plausible_ego_motion",
     "plausible_route",
 ]

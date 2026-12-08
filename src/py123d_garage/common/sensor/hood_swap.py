@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import functools
 import json
+import math
 from collections.abc import Sequence
 from pathlib import Path
 from typing import cast
@@ -17,8 +18,6 @@ import numpy as np
 import numpy.typing as npt
 import torch
 from torch.nn import functional as F
-
-from py123d_garage.common.sensor.photometric_augmentation import blur
 
 _ASSETS_DIR = Path(__file__).parent / "assets"
 # Ego-hood overlays, RGBA at 960 x 540: AlpaSim's rigs and the physical-ai-av vehicle types (pai_<type>).
@@ -303,3 +302,34 @@ def _hood_tables(
         for donor in own_donors:
             covers[names.index(donor), names.index(own)] = True
     return cover_masks, paste_alphas, torch.from_numpy(np.stack(colours)), covers  # pyright: ignore[reportUnknownMemberType]
+
+
+def blur(
+    x: jt.Float[torch.Tensor, "count channels height width"],
+    sigma: float,
+) -> jt.Float[torch.Tensor, "count channels height width"]:
+    """
+    Applies a separable gaussian blur with replicate padding.
+
+    Args:
+        x: the images.
+        sigma: the standard deviation in pixels.
+
+    Returns:
+        the blurred images.
+    """
+    reach = max(1, math.ceil(3 * sigma))
+    offsets = torch.arange(-reach, reach + 1, device=x.device, dtype=x.dtype)
+    kernel = torch.exp(-0.5 * (offsets / sigma) ** 2)
+    kernel = kernel / kernel.sum()
+    channels = x.shape[1]
+    x = F.conv2d(
+        F.pad(x, (reach, reach, 0, 0), mode="replicate"),
+        kernel.view(1, 1, 1, -1).expand(channels, 1, 1, -1),
+        groups=channels,
+    )
+    return F.conv2d(
+        F.pad(x, (0, 0, reach, reach), mode="replicate"),
+        kernel.view(1, 1, -1, 1).expand(channels, 1, -1, 1),
+        groups=channels,
+    )

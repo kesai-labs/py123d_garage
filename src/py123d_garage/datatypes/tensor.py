@@ -12,6 +12,7 @@ import torch.utils._pytree as pytree
 from torch import Tensor
 
 BundleT = TypeVar("BundleT", bound="TensorBundle")
+PER_SAMPLE = "per_sample"
 
 
 @dataclasses.dataclass(frozen=True)
@@ -103,13 +104,16 @@ class TensorBundle:
         Stacks single-sample bundles into one batched bundle.
 
         Args:
-            samples: the bundles to collate; non-tensor fields are taken from the first.
+            samples: the bundles to collate; non-tensor fields are taken from the first, per-sample fields are dropped.
 
         Returns:
             the batched bundle with a new leading batch dimension on every tensor.
         """
         collated_fields: dict[str, Any] = {}
         for field in dataclasses.fields(cls):
+            if field.metadata.get(PER_SAMPLE, False):
+                collated_fields[field.name] = None
+                continue
             values = [getattr(sample, field.name) for sample in samples]
             if isinstance(values[0], TensorBundle):
                 collated_fields[field.name] = type(values[0]).collate(values)

@@ -1,0 +1,157 @@
+Makes the stop sign check of RunningStopTest find small stop trigger volumes: route waypoints are sampled every 1 cm
+instead of every 50 cm, and trigger volumes are at least 1 m wide. The route and scenario parsers drop
+Element.getchildren(), which Python 3.9 removed.
+Shares its code with the CARLA 1.0 patch: Waypoint.is_intersection is written as Waypoint.is_junction.
+
+diff --git a/srunner/scenariomanager/carla_data_provider.py b/srunner/scenariomanager/carla_data_provider.py
+index 356b5f0..aa86f1e 100644
+--- a/srunner/scenariomanager/carla_data_provider.py
++++ b/srunner/scenariomanager/carla_data_provider.py
+@@ -430,7 +430,7 @@ class CarlaDataProvider(object):  # pylint: disable=too-many-public-methods
+         waypoint = CarlaDataProvider.get_map().get_waypoint(location)
+         # Create list of all waypoints until next intersection
+         list_of_waypoints = []
+-        while waypoint and not waypoint.is_intersection:
++        while waypoint and not waypoint.is_junction:
+             list_of_waypoints.append(waypoint)
+             waypoint = waypoint.next(2.0)[0]
+ 
+diff --git a/srunner/scenariomanager/scenarioatomics/atomic_criteria.py b/srunner/scenariomanager/scenarioatomics/atomic_criteria.py
+index 45dc961..100debd 100644
+--- a/srunner/scenariomanager/scenarioatomics/atomic_criteria.py
++++ b/srunner/scenariomanager/scenarioatomics/atomic_criteria.py
+@@ -1785,10 +1785,10 @@ class RunningRedLightTest(Criterion):
+         # Advance them until the intersection
+         wps = []
+         for wpx in ini_wps:
+-            while not wpx.is_intersection:
+-                next_wp = wpx.next(0.5)[0]
+-                if next_wp and not next_wp.is_intersection:
+-                    wpx = next_wp
++            while not wpx.is_junction:
++                next_wps = wpx.next(0.5)
++                if next_wps and not next_wps[0].is_junction:
++                    wpx = next_wps[0]
+                 else:
+                     break
+             wps.append(wpx)
+@@ -1807,7 +1807,8 @@ class RunningStopTest(Criterion):
+     """
+     PROXIMITY_THRESHOLD = 4.0  # Stops closer than this distance will be detected [m]
+     SPEED_THRESHOLD = 0.1 # Minimum speed to consider the actor has stopped [m/s]
+-    WAYPOINT_STEP = 0.5  # m
++    # WAYPOINT_STEP = 0.5  # m
++    WAYPOINT_STEP = 0.01 # because some stop signs are very small
+ 
+     def __init__(self, actor, name="RunningStopTest", terminate_on_failure=False):
+         """
+@@ -1858,6 +1859,8 @@ class RunningStopTest(Criterion):
+         # Check if the any of the actor wps is inside the stop's bounding box.
+         # Using more than one waypoint removes issues with small trigger volumes and backwards movement
+         stop_extent = stop.trigger_volume.extent
++        stop_extent.x = max(0.5, stop_extent.x)
++        stop_extent.y = max(0.5, stop_extent.y)
+         for actor_wp in wp_list:
+             if self.point_inside_boundingbox(actor_wp.transform.location, stop_location, stop_extent):
+                 return True
+diff --git a/srunner/scenariomanager/scenarioatomics/atomic_trigger_conditions.py b/srunner/scenariomanager/scenarioatomics/atomic_trigger_conditions.py
+index 65e613e..55edd65 100644
+--- a/srunner/scenariomanager/scenarioatomics/atomic_trigger_conditions.py
++++ b/srunner/scenariomanager/scenarioatomics/atomic_trigger_conditions.py
+@@ -690,7 +690,7 @@ class InTriggerDistanceToNextIntersection(AtomicCondition):
+         self._map = CarlaDataProvider.get_map()
+ 
+         waypoint = self._map.get_waypoint(self._actor.get_location())
+-        while waypoint and not waypoint.is_intersection:
++        while waypoint and not waypoint.is_junction:
+             waypoint = waypoint.next(1)[-1]
+ 
+         self._final_location = waypoint.transform.location
+diff --git a/srunner/scenarios/maneuver_opposite_direction.py b/srunner/scenarios/maneuver_opposite_direction.py
+index 8e75751..7b90590 100644
+--- a/srunner/scenarios/maneuver_opposite_direction.py
++++ b/srunner/scenarios/maneuver_opposite_direction.py
+@@ -107,7 +107,7 @@ class ManeuverOppositeDirection(BasicScenario):
+ 
+         self._source_transform = second_actor_waypoint.transform
+         sink_waypoint = second_actor_waypoint.next(1)[0]
+-        while not sink_waypoint.is_intersection:
++        while not sink_waypoint.is_junction:
+             sink_waypoint = sink_waypoint.next(1)[0]
+         self._sink_location = sink_waypoint.transform.location
+ 
+diff --git a/srunner/tools/route_parser.py b/srunner/tools/route_parser.py
+index 89f1995..63fd30a 100644
+--- a/srunner/tools/route_parser.py
++++ b/srunner/tools/route_parser.py
+@@ -80,7 +80,7 @@ class RouteParser(object):
+                 scenario_config.name = scenario.attrib.get('name')
+                 scenario_config.type = scenario.attrib.get('type')
+ 
+-                for elem in scenario.getchildren():
++                for elem in list(scenario):
+                     if elem.tag == 'trigger_point':
+                         scenario_config.trigger_points.append(convert_elem_to_transform(elem))
+                     elif elem.tag == 'other_actor':
+diff --git a/srunner/tools/scenario_helper.py b/srunner/tools/scenario_helper.py
+index 4aa03b6..1a9a8e4 100644
+--- a/srunner/tools/scenario_helper.py
++++ b/srunner/tools/scenario_helper.py
+@@ -126,7 +126,7 @@ def get_crossing_point(actor):
+     """
+     wp_cross = CarlaDataProvider.get_map().get_waypoint(actor.get_location())
+ 
+-    while not wp_cross.is_intersection:
++    while not wp_cross.is_junction:
+         wp_cross = wp_cross.next(2)[0]
+ 
+     crossing = carla.Location(x=wp_cross.transform.location.x,
+@@ -197,7 +197,7 @@ def get_location_in_distance(actor, distance):
+     """
+     waypoint = CarlaDataProvider.get_map().get_waypoint(actor.get_location())
+     traveled_distance = 0
+-    while not waypoint.is_intersection and traveled_distance < distance:
++    while not waypoint.is_junction and traveled_distance < distance:
+         waypoint_new = waypoint.next(1.0)[-1]
+         traveled_distance += waypoint_new.transform.location.distance(waypoint.transform.location)
+         waypoint = waypoint_new
+@@ -213,7 +213,7 @@ def get_location_in_distance_from_wp(waypoint, distance, stop_at_junction=True):
+     @return obtained location and the traveled distance
+     """
+     traveled_distance = 0
+-    while not (waypoint.is_intersection and stop_at_junction) and traveled_distance < distance:
++    while not (waypoint.is_junction and stop_at_junction) and traveled_distance < distance:
+         wp_next = waypoint.next(1.0)
+         if wp_next:
+             waypoint_new = wp_next[-1]
+@@ -232,7 +232,7 @@ def get_waypoint_in_distance(waypoint, distance, stop_at_junction=True):
+     @return obtained waypoint and the traveled distance
+     """
+     traveled_distance = 0
+-    while not (waypoint.is_intersection and stop_at_junction) and traveled_distance < distance:
++    while not (waypoint.is_junction and stop_at_junction) and traveled_distance < distance:
+         wp_next = waypoint.next(1.0)
+         if wp_next:
+             waypoint_new = wp_next[-1]
+@@ -273,7 +273,7 @@ def generate_target_waypoint_list(waypoint, turn=0):
+                 np.dot(v_1, v_2) / abs((np.linalg.norm(v_1) * np.linalg.norm(v_2))))
+             if angle_wp < threshold:
+                 break
+-        elif reached_junction and not plan[-1][0].is_intersection:
++        elif reached_junction and not plan[-1][0].is_junction:
+             break
+ 
+     return plan, plan[-1][0]
+diff --git a/srunner/tools/scenario_parser.py b/srunner/tools/scenario_parser.py
+index 0de98fa..d35e7ed 100644
+--- a/srunner/tools/scenario_parser.py
++++ b/srunner/tools/scenario_parser.py
+@@ -68,7 +68,7 @@ class ScenarioConfigurationParser(object):
+                 config.name = scenario_config_name
+                 config.type = scenario_config_type
+ 
+-                for elem in scenario.getchildren():
++                for elem in list(scenario):
+                     # Elements with special parsing
+                     if elem.tag == 'ego_vehicle':
+                         config.ego_vehicles.append(ActorConfigurationData.parse_from_node(elem, 'hero'))

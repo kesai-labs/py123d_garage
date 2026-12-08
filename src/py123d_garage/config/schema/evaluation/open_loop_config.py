@@ -5,6 +5,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from typing_extensions import override
+
 from py123d_garage.api.abstract_benchmark_config import AbstractBenchmarkConfig
 from py123d_garage.config.schema.evaluation.parallel_offline_evaluation_config import ParallelizationConfig
 from py123d_garage.config.schema.policy.policy_config import EvaluationPolicyConfig
@@ -27,3 +29,9 @@ class OpenLoopBenchmarkConfig(AbstractBenchmarkConfig):
 
     # Writes the policy's rendered view of every scored scene into <run dir>/visualizations.
     save_visualizations: bool = False
+
+    @property
+    @override
+    def scored_scene_needs_route(self) -> bool:
+        """Every frame is scored, also the ones whose route ends before the farthest target point."""
+        return False

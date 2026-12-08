@@ -1,12 +1,20 @@
 <div align="center">
 
-<img src="../assets/logo.png" alt="Py123d Garage" width="630">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../assets/logo_dark.png">
+  <img src="../assets/logo_light.png" alt="Py123d Garage" width="630">
+</picture>
 
 </div>
 
-<h1 align="center">NuRec Dataset</h1>
+## Contents
 
-NuRec holds the Physical-AI-AV clips that NVIDIA reconstructed for AlpaSim. The AlpaSim evaluation renders its scenes from these reconstructions. Training uses the recorded data of the same clips: the real camera frames and lidar, plus the map and boxes of each reconstruction.
+- [Download and convert](#download-and-convert)
+- [Splits](#splits)
+- [Expected layout](#expected-layout)
+- [References](#references)
+
+NuRec holds the Physical-AI-AV clips that NVIDIA reconstructed for AlpaSim [\[1\]](#references). The AlpaSim evaluation renders its scenes from these reconstructions. Training uses the recorded data of the same clips: the real camera frames and lidar, plus the map and boxes of each reconstruction.
 
 | Split         | Clips | Camera hours | Used for training                                 |
 | :------------ | ----: | -----------: | :------------------------------------------------ |
@@ -52,3 +60,7 @@ $PY123D_GARAGE_DATA_ROOT/nurec/123D/
     ├── nurec_val/
     └── nurec_other/
 ```
+
+## References
+
+1. NVIDIA, Yulong Cao, Riccardo de Lutio, Sanja Fidler, Guillermo Garcia Cobo, Zan Gojcic, Maximilian Igl, Boris Ivanovic, Peter Karkus, Janick Martinez Esturo, Marco Pavone, Aaron Smith, Ellie Tanimura, Michal Tyszkiewicz, Michael Watson, Qi Wu, Le Zhang. [AlpaSim: A Modular, Lightweight, and Data-Driven Research Simulator for Autonomous Driving](https://github.com/NVlabs/alpasim). 2025.

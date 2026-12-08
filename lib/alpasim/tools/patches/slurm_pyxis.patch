@@ -1,0 +1,128 @@
+Two fixes to the wizard's SLURM run method (pyxis, for clusters without docker), which setup_alpasim.sh applies:
+- Quotes the service commands. The srun line wrapped them in bash -c "...", which the first double quote inside a
+  command ended (the MTGS renderers' gsplat warm-up), and exported environment values unquoted, so a ';' in one
+  (TORCH_CUDA_ARCH_LIST=8.9;9.0+PTX) ended the export. The $$ and \$ escapes, written for those double quotes,
+  still reach the container's bash as $.
+- Adds wizard.slurm_shared_containers: the services of one image share a named pyxis container, which the wizard
+  unpacks once before they start (steps starting together would all unpack it at once, and all but one fail), so
+  a job unpacks each image once instead of once per service (about 40 instead of 300 GB of node disk on four GPUs).
+
+diff --git a/src/wizard/alpasim_wizard/deployment/slurm.py b/src/wizard/alpasim_wizard/deployment/slurm.py
+index 2baaaf3..4ed3e6a 100644
+--- a/src/wizard/alpasim_wizard/deployment/slurm.py
++++ b/src/wizard/alpasim_wizard/deployment/slurm.py
+@@ -7,6 +7,7 @@ from __future__ import annotations
+ 
+ import logging
+ import os
++import shlex
+ import socket
+ import time
+ from pathlib import Path
+@@ -21,6 +22,11 @@ from .dispatcher import dispatch_command
+ logger = logging.getLogger(__name__)
+ 
+ 
++def _shared_container_name(sqsh: str) -> str:
++    """The pyxis container the services of one image share with wizard.slurm_shared_containers."""
++    return Path(sqsh).stem.replace(".", "_")
++
++
+ class SlurmDeployment:
+     """Deployment strategy using SLURM."""
+ 
+@@ -44,6 +50,21 @@ class SlurmDeployment:
+             containers_to_start_last=containers_to_start_last,
+         )
+ 
++    def _create_shared_containers(self, containers: List[ContainerDefinition]) -> None:
++        """Unpack the named container of each image once, before the services that share it start: pyxis lets steps
++        starting together unpack the same container at once, and all but one fail."""
++        wizard = self.context.cfg.wizard
++        node = os.environ.get("SLURMD_NODENAME") or socket.gethostname()
++        sqsh_files = {ensure_sqsh_path(c.service_config.image, list(wizard.sqshcaches)) for c in containers}
++        for sqsh in sorted(sqsh_files):
++            dispatch_command(
++                f"srun --overlap --nodes=1 --ntasks=1 --nodelist={node} "
++                f"{'--cpu-bind=none ' if wizard.slurm_cpu_bind_none else ''}"
++                f"--container-image={sqsh} --container-name={_shared_container_name(sqsh)} true",
++                log_dir=Path(wizard.log_dir),
++                dry_run=wizard.dry_run,
++            )
++
+     def deploy(
+         self,
+         containers: List[Any],
+@@ -76,6 +97,9 @@ class SlurmDeployment:
+             self.context.cfg.wizard.timeout or -1,
+         )
+ 
++        if self.context.cfg.wizard.slurm_shared_containers:
++            self._create_shared_containers([*containers, *(containers_to_start_last or [])])
++
+         # Deploy containers with retries
+         for retry in range(nr_retries):
+             missing_containers = self.get_missing_containers(containers)
+@@ -205,7 +229,7 @@ class SlurmDeployment:
+         # Construct environment variable arguments
+         # Export VAR=value vars inside bash command (more reliable than --container-env)
+         s_env_exports = (
+-            " ".join(f"export {e};" for e in env_export_set) + " "
++            " ".join(f"export {shlex.quote(e)};" for e in env_export_set) + " "
+             if env_export_set
+             else ""
+         )
+@@ -229,6 +253,9 @@ class SlurmDeployment:
+         if container.context.cfg.wizard.slurm_cpu_bind_none:
+             cmd += "--cpu-bind=none "
+         cmd += f" --container-image={sqsh} "
++        if container.context.cfg.wizard.slurm_shared_containers:
++            # no_exec: pyxis would otherwise join a running service of the image, which has that service's mounts.
++            cmd += f" --container-name={_shared_container_name(sqsh)}:no_exec "
+         cmd += " --container-writable "
+         cmd += f" --container-mounts={s_mnt} "
+ 
+@@ -238,11 +265,13 @@ class SlurmDeployment:
+         if not container.service_config.remap_root:
+             cmd += " --no-container-remap-root "
+ 
+-        escaped_command = container.command.replace("$$", r"\$")
++        # Quoted whole, so the command's own quotes reach the container's bash. $$ and the replica wrapper's \$ (written
++        # for the double quotes this replaced) still reach it as $.
++        escaped_command = container.command.replace("$$", "$").replace("\\$", "$")
+ 
+         if mode in (RunMode.ONESHOT, RunMode.SERVER):
+             cmd += f"--output={s_log} --error={s_log} {s_env_passthrough}"
+-            cmd += f'bash -c "{s_gpu}{s_env_exports}{escaped_command}"'
++            cmd += f"bash -c {shlex.quote(s_gpu + s_env_exports + escaped_command)}"
+         else:
+             raise ValueError(f"Unknown run mode: {mode}")
+         return cmd
+diff --git a/src/wizard/alpasim_wizard/schema.py b/src/wizard/alpasim_wizard/schema.py
+index 1c9f1a7..65382d5 100644
+--- a/src/wizard/alpasim_wizard/schema.py
++++ b/src/wizard/alpasim_wizard/schema.py
+@@ -130,6 +130,11 @@ class WizardConfig:
+     # allocations on CI nodes), otherwise overlapping steps are killed.
+     slurm_cpu_bind_none: bool = False
+ 
++    # When True, the srun steps of one image share a named pyxis container, so a job unpacks each image once instead
++    # of once per service. Needs pyxis' container_scope=job, which removes the containers with the job; with the
++    # global scope they stay on the node.
++    slurm_shared_containers: bool = False
++
+     # External service addresses for services running outside the deployment.
+     # Maps service name to list of addresses (e.g., {"driver": ["localhost:6789"]}).
+     # These addresses are added to generated-network-config.yaml so the runtime
+diff --git a/src/wizard/tests/test_slurm_deployment.py b/src/wizard/tests/test_slurm_deployment.py
+index 72d0885..926f6e8 100644
+--- a/src/wizard/tests/test_slurm_deployment.py
++++ b/src/wizard/tests/test_slurm_deployment.py
+@@ -24,6 +24,7 @@ def _context(tmp_path: Path, *, dry_run: bool = False) -> WizardContext:
+             slurm_job_id=123,
+             sqshcaches=[],
+             slurm_cpu_bind_none=False,
++            slurm_shared_containers=False,
+             debug_flags=DebugFlags(use_localhost=False),
+         )
+     )

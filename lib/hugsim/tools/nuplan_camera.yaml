@@ -1,0 +1,17 @@
+# The front camera of nuPlan without its lens, which scripts/evaluation/hugsim.sh adds to HUGSIM's camera config of every
+# dataset: at its mount on nuPlan's car, at half its resolution and a third wider and taller around its principal point,
+# so the render holds every pixel of the camera's distorted image.
+cams:
+  NUPLAN_FRONT_F0:
+    extrinsics:
+      v2c_rot: [91.449631, 0.501874, 89.822616]
+      v2c_trans: [-0.044381, 1.564054, -1.630966]
+      l2c_rot: [91.449631, 0.501874, 89.822616]
+      l2c_trans: [-0.044381, 1.564054, -1.630966]
+    intrinsics:
+      W: 1280
+      H: 720
+      cx: 640.0
+      cy: 373.333333
+      fovx: 79.282067
+      fovy: 49.972866

@@ -14,14 +14,14 @@ fi
 cd lib/alpasim/alpasim
 git remote set-url origin https://github.com/NVlabs/alpasim.git
 git fetch --quiet origin e2e_challenge
+git checkout --quiet -- .
 git checkout --quiet --detach "${ALPASIM_COMMIT}"
 git --no-pager log -1 --format='%h %ad %s' --date=short
 
-# 2. Apply our patches to the simulator (see the header of each); a patch already in place stays
+# 2. Apply our patches to the simulator (see the header of each) to the clean checkout: an edit made by hand does not
+# survive a setup
 for _patch in "${_garage_root}"/lib/alpasim/tools/patches/*.patch; do
-  if ! git apply --check --reverse "${_patch}" 2>/dev/null; then
-    git apply "${_patch}"
-  fi
+  git apply "${_patch}"
 done
 
 # 3. Install the Alpasim's virtual environment

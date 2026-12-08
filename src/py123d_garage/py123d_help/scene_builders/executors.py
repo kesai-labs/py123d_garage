@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import multiprocessing
 import os
+import sys
 import traceback
 from concurrent.futures import Future
 from multiprocessing.connection import Connection, Pipe, wait
@@ -45,6 +46,17 @@ def _serve(connection: Connection, cpus: set[int] | None = None) -> None:
             connection.send((index, None, traceback.format_exc()))
 
 
+def _main_module_names() -> list[str]:
+    """
+    The main module as the forkserver can import it: by name when started with -m, else nothing.
+
+    Returns:
+        the module names to preload
+    """
+    spec = getattr(sys.modules.get("__main__"), "__spec__", None)
+    return [spec.name] if spec is not None else []
+
+
 class VerboseProcessPoolExecutor(Executor):
     """
     Forkserver workers driven over pipes, with progress bars on.
@@ -68,6 +80,9 @@ class VerboseProcessPoolExecutor(Executor):
             ),
         )
         context = multiprocessing.get_context("forkserver")
+        # Every worker re-runs the main module (torch, Lightning, py123d: ~25 s each, a storm on a network file
+        # system); with its imports done once in the forkserver, the workers fork them for free.
+        context.set_forkserver_preload(_main_module_names())
         self._workers: list[tuple[BaseProcess, Connection]] = []
         for _ in range(self.number_of_threads):
             parent_connection, child_connection = cast("tuple[Connection[Any, Any], Connection[Any, Any]]", Pipe())

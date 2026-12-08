@@ -1,0 +1,90 @@
+diff --git a/OdysseyRenderer/odyssey_renderer/omnire/engine.py b/OdysseyRenderer/odyssey_renderer/omnire/engine.py
+index 95bffba..7db5b8a 100644
+--- a/OdysseyRenderer/odyssey_renderer/omnire/engine.py
++++ b/OdysseyRenderer/odyssey_renderer/omnire/engine.py
+@@ -3,6 +3,7 @@ import json
+ import logging
+ import os
+ 
++import cv2
+ import numpy as np
+ import torch
+ from scipy.ndimage import gaussian_filter1d
+@@ -226,6 +227,7 @@ class OmniReRenderEngine(MTGSRenderEngine):
+         self.original_sky = sky.to(self.device).contiguous()
+         self.sensor_caches = None
+         self._camera_cache = {}
++        self._lens = {}
+         self._clear_asset_caches()
+ 
+     def _clear_asset_caches(self):
+@@ -591,7 +593,14 @@ class OmniReRenderEngine(MTGSRenderEngine):
+             cache = self._camera_cache.get(key)
+             if cache is None:
+                 y, x = np.mgrid[:h, :w].astype(np.float32)
+-                cache = (torch.as_tensor(intrinsic, dtype=torch.float32, device=self.device), (x, y))
++                # The camera's own lens, as MTGSRenderEngine.set_sensors does: rasterise a pinhole wide
++                # enough to hold every pixel of the distorted image, and warp the restored image to the lens.
++                distortion = np.asarray(camera["distortion"], dtype=np.float64)
++                render_intrinsic, _ = cv2.getOptimalNewCameraMatrix(intrinsic, distortion, (w, h), 1)
++                lens_map = cv2.initInverseRectificationMap(
++                    intrinsic, distortion, None, render_intrinsic, (w, h), cv2.CV_32FC1)
++                self._lens[name] = (intrinsic.copy(), distortion, lens_map)
++                cache = (torch.as_tensor(render_intrinsic, dtype=torch.float32, device=self.device), (x, y))
+                 self._camera_cache[key] = cache
+             intrinsics.append(cache[0])
+             maps.append(cache[1])
+@@ -873,6 +882,9 @@ class OmniReRenderEngine(MTGSRenderEngine):
+             del gaussians
+         self.active_tokens = sorted(active)
+         result = self._postprocess_render(torch.cat(rgbs), torch.cat(renders), torch.cat(alphas), maps, shape, mode)
++        for name, (_, _, lens_map) in self._lens.items():
++            result["cameras"][name]["image"] = cv2.remap(
++                result["cameras"][name]["image"], lens_map[0], lens_map[1], cv2.INTER_LINEAR)
+         ego_global = ego.cpu().numpy().copy()
+         ego_global[:3, 3] += np.asarray(self.recon2global_translation)
+         # The calibration handed on (planner extrinsics, viewer projections) is the RIG: each
+@@ -894,6 +906,10 @@ class OmniReRenderEngine(MTGSRenderEngine):
+                        projection_semantics="training_undistorted")
+             for name, index in self.sensor_mapping.items()
+         }
++        for name, (lens_intrinsic, lens_distortion, _) in self._lens.items():
++            camera_calibrations[name].update(
++                cam_intrinsic=lens_intrinsic.copy(), distortion=lens_distortion.copy(),
++                projection_semantics="scene_distorted")
+         result.update(ego2global=ego_global, render_state=render_state,
+                       camera_calibrations=camera_calibrations,
+                       omnire=dict(source_frame=frame, source_timestamp_us=self.timestamp,
+diff --git a/OdysseyTrafficAgent/odyssey/manager/data_manager.py b/OdysseyTrafficAgent/odyssey/manager/data_manager.py
+index e2d2d04..e249e7a 100644
+--- a/OdysseyTrafficAgent/odyssey/manager/data_manager.py
++++ b/OdysseyTrafficAgent/odyssey/manager/data_manager.py
+@@ -65,7 +65,8 @@ def _apply_render_camera_calibrations(frame_data, render_results):
+     for name, calibration in calibrations.items():
+         if name not in frame_data["cams"]:
+             raise ValueError("rendered calibration camera is absent from frame: " + str(name))
+-        if calibration.get("projection_semantics") != "training_undistorted":
++        semantics = calibration.get("projection_semantics")
++        if semantics not in ("training_undistorted", "scene_distorted"):
+             raise ValueError("unsupported rendered camera projection semantics")
+         camera_to_ego = rigid_matrix(calibration["camera_to_ego"], "camera_to_ego")
+         intrinsic = np.asarray(calibration["cam_intrinsic"])
+@@ -73,7 +74,8 @@ def _apply_render_camera_calibrations(frame_data, render_results):
+         if intrinsic.shape != (3, 3) or not np.isfinite(intrinsic).all():
+             raise ValueError("rendered intrinsic must be finite 3x3")
+         if (distortion.ndim != 1 or distortion.size == 0
+-                or not np.isfinite(distortion).all() or np.any(distortion != 0)):
++                or not np.isfinite(distortion).all()
++                or (semantics == "training_undistorted" and np.any(distortion != 0))):
+             raise ValueError("training_undistorted requires a zero distortion vector")
+         camera_to_lidar = np.linalg.solve(lidar_to_ego, camera_to_ego)
+         updates[name] = dict(
+@@ -83,7 +85,7 @@ def _apply_render_camera_calibrations(frame_data, render_results):
+             camera_to_ego=camera_to_ego.copy(),
+             sensor2ego_rotation=Quaternion(matrix=camera_to_ego[:3, :3]).elements.copy(),
+             sensor2ego_translation=camera_to_ego[:3, 3].copy(),
+-            projection_semantics="training_undistorted")
++            projection_semantics=semantics)
+     for name, values in updates.items():
+         frame_data["cams"][name].update(values)
+ 

@@ -46,6 +46,7 @@ from py123d_garage.common.video_writer import VideoWriter
 from py123d_garage.config.schema.evaluation.alpasim_config import AlpasimBenchmarkConfig
 from py123d_garage.datatypes.numerics import NonNegativeInt, PositiveInt
 from py123d_garage.evaluation.alpasim.help.config_help import build_policy
+from py123d_garage.evaluation.alpasim.help.ego_track import EgoTrack
 from py123d_garage.evaluation.alpasim.help.plan import (
     SERVE_HORIZON_US,
     SERVE_INTERVAL_US,
@@ -98,6 +99,11 @@ class _Session:
         self.camera_metadatas: dict[CameraID, BaseCameraMetadata] = {}
         # The latest (x, y, z, yaw) of the ego in the rollout's local frame.
         self.ego_pose_local: jt.Float64[npt.NDArray[np.float64], " 4"] | None = None
+        self.ego_track = EgoTrack()
+        # Camera frames that arrived before the ego pose at their time: (time, camera, calibration, image).
+        self.unposed_frames: list[
+            tuple[int, CameraID, BaseCameraMetadata, jt.UInt8[npt.NDArray[np.uint8], "height width 3"]]
+        ] = []
         self.speed_mps: float = 0.0
         self.acceleration_mps2: float = 0.0
         self.route_polyline_rig_xy: jt.Float64[npt.NDArray[np.float64], "num_route_points 2"] | None = None
@@ -138,7 +144,7 @@ class GarageDriver(egodriver_pb2_grpc.EgodriverServiceServicer):
         for hood in (self._py123d_garage_config.ego_hood, self._py123d_garage_config.rendered_ego_hood):
             if hood is not None and hood not in ego_hood_names():
                 raise ValueError(f"no ego hood {hood!r}; the hoods are {ego_hood_names()}")
-        self._ego_metadata = build_ego_metadata(self._py123d_garage_config.ego_vehicle_config)
+        self._ego_metadata = build_ego_metadata(sensor_rig_file, self._py123d_garage_config.ego_vehicle_config)
         self._py123d_garage_video_writer = (
             VideoWriter(
                 run_dir() / "views",
@@ -333,21 +339,11 @@ class GarageDriver(egodriver_pb2_grpc.EgodriverServiceServicer):
         if config.ego_hood is not None and camera_id == self._front_center_camera:
             image = paste_hood(image, config.ego_hood, config.rendered_ego_hood, config.device)
         metadata = self._camera_metadata(session, camera_id, image)
+        # The runtime sends a step's images and its ego poses on separate calls in no fixed order, so a frame is posed
+        # only once the ego pose at its own time has arrived, as the training places every camera.
         with self._lock:
-            ego_pose_local = session.ego_pose_local
-        camera = Camera(
-            metadata=metadata,
-            image=image,
-            camera_to_global_se3=rel_to_abs_se3(
-                origin=_ego_se3(ego_pose_local) if ego_pose_local is not None else PoseSE3.identity(),
-                pose_se3=metadata.camera_to_imu_se3,
-            ),
-            timestamp=Timestamp.from_us(timestamp_us),
-        )
-        session.scene_api.append(
-            timestamp_us,
-            {get_modality_key(ModalityType.CAMERA, camera_id): camera},
-        )
+            session.unposed_frames.append((timestamp_us, camera_id, metadata, image))
+            _pose_frames(session, until_us=session.ego_track.newest_timestamp_us)
         return common_pb2.Empty()
 
     def _camera_metadata(
@@ -415,6 +411,16 @@ class GarageDriver(egodriver_pb2_grpc.EgodriverServiceServicer):
                 dynamic_state = request.dynamic_states[-1]
                 session.speed_mps = math.hypot(dynamic_state.linear_velocity.x, dynamic_state.linear_velocity.y)
                 session.acceleration_mps2 = float(dynamic_state.linear_acceleration.x)
+            for pose_at_time in request.trajectory.poses:
+                pose = pose_at_time.pose
+                session.ego_track.add(
+                    int(pose_at_time.timestamp_us),
+                    np.array(
+                        [pose.vec.x, pose.vec.y, pose.vec.z, _yaw_from_quaternion(pose.quat)],
+                        dtype=np.float64,
+                    ),
+                )
+            _pose_frames(session, until_us=session.ego_track.newest_timestamp_us)
         for index, pose_at_time in enumerate(request.trajectory.poses):
             session.scene_api.append(
                 int(pose_at_time.timestamp_us),
@@ -507,6 +513,9 @@ class GarageDriver(egodriver_pb2_grpc.EgodriverServiceServicer):
         Returns:
             a fresh plan, or None to keep serving the previous one.
         """
+        with self._lock:
+            # Every observation of the step has arrived; a frame newer than every pose takes the newest one.
+            _pose_frames(session, until_us=None)
         served = _served_cameras(session.scene_api, set(self._camera_id_by_alpasim_id.values()))
         if served != set(self._camera_id_by_alpasim_id.values()) or ego_pose_local is None:
             LOG.warning(
@@ -595,11 +604,65 @@ class GarageDriver(egodriver_pb2_grpc.EgodriverServiceServicer):
                 ),
             }
 
-        # A session opens with no past ego states; the rollout starts from rest, so the first pose fills the history.
+        # The simulator sends the logged past before the first plan, with gaps: nuPlan reports no pose during its first,
+        # GT-forced half second. History iterations without a received ego state are filled from the known poses,
+        # interpolated between two of them and extrapolated at constant speed before the earliest; copies of the current
+        # pose would read as a standstill followed by a jump to the pose-fitted speed and to the past camera rows.
         if not session.history_backfilled:
             interval_us = session.scene_api.iteration_interval_us
-            for step in range(1, session.scene_api.num_history_iterations + 1):
-                session.scene_api.append(anchor_us - step * interval_us, _ego_state(anchor_us - step * interval_us))
+            num_history_iterations = session.scene_api.num_history_iterations
+            received = [
+                state
+                for state in session.scene_api.get_modality_between_timestamps(
+                    anchor_us - (num_history_iterations + 1) * interval_us,
+                    anchor_us,
+                    ModalityType.EGO_STATE_SE3,
+                    inclusive="left",
+                )
+                if isinstance(state, EgoStateSE3)
+            ]
+            known_us = np.array([state.timestamp.time_us for state in received] + [anchor_us], dtype=np.int64)
+            known_poses = np.array(
+                [_flat_pose(state.rear_axle_se3) for state in received] + [ego_pose_local],
+                dtype=np.float64,
+            )
+            known_poses[:, 3] = np.unwrap(known_poses[:, 3])
+            known_speeds = np.array(
+                [
+                    float(np.linalg.norm(state.dynamic_state_se3.velocity_2d.array))
+                    if state.dynamic_state_se3 is not None
+                    else speed_mps
+                    for state in received
+                ]
+                + [speed_mps],
+                dtype=np.float64,
+            )
+            for step in range(1, num_history_iterations + 1):
+                timestamp_us = anchor_us - step * interval_us
+                if int(np.abs(known_us - timestamp_us).min()) <= interval_us // 2:
+                    continue
+                if timestamp_us >= known_us[0]:
+                    pose = np.array([np.interp(timestamp_us, known_us, known_poses[:, i]) for i in range(4)])
+                    speed = float(np.interp(timestamp_us, known_us, known_speeds))
+                else:
+                    pose, speed = known_poses[0].copy(), float(known_speeds[0])
+                    back_m = speed * (known_us[0] - timestamp_us) / 1e6
+                    pose[:2] -= back_m * np.array([math.cos(pose[3]), math.sin(pose[3])])
+                session.scene_api.append(
+                    timestamp_us,
+                    {
+                        get_modality_key(ModalityType.EGO_STATE_SE3): EgoStateSE3.from_rear_axle(
+                            rear_axle_se3=_ego_se3(pose),
+                            metadata=self._ego_metadata,
+                            timestamp=Timestamp.from_us(timestamp_us),
+                            dynamic_state_se3=DynamicStateSE3(
+                                velocity=Vector3D(x=speed, y=0.0, z=0.0),
+                                acceleration=Vector3D(x=0.0, y=0.0, z=0.0),
+                                angular_velocity=Vector3D(x=0.0, y=0.0, z=0.0),
+                            ),
+                        ),
+                    },
+                )
             session.history_backfilled = True
         session.scene_api.append(anchor_us, _ego_state(anchor_us))
 
@@ -646,6 +709,13 @@ class GarageDriver(egodriver_pb2_grpc.EgodriverServiceServicer):
                 "anchor_time_us": np.array(anchor_us, dtype=np.float64),
                 "ego_pose_local": ego_pose_local,
                 "speed_mps": np.array(speed_mps, dtype=np.float64),
+                # The speed the policy read, pose-fitted or logged, next to the simulator's.
+                "input_speed_mps": np.array(
+                    float(features.velocity.flatten()[0])
+                    if getattr(features, "velocity", None) is not None
+                    else np.nan,
+                    dtype=np.float64,
+                ),
                 "acceleration_mps2": np.array(acceleration_mps2, dtype=np.float64),
                 "target_points": navigation.target_points[0].cpu().numpy().astype(np.float64),
                 "driven": driven_poses,
@@ -695,6 +765,34 @@ def _served_cameras(scene_api: OnlineSceneAPI, camera_ids: set[CameraID]) -> set
     return {camera_id for camera_id in camera_ids if snapshot.get_camera_at_iteration(0, camera_id) is not None}
 
 
+def _pose_frames(session: _Session, until_us: int | None) -> None:
+    """
+    Appends the session's waiting camera frames, each with the camera pose at its own time.
+
+    Args:
+        session: the rollout whose frames to pose; the caller holds the driver's lock.
+        until_us: pose only the frames up to this time; None poses every waiting frame.
+    """
+    if session.ego_track.newest_timestamp_us is None:
+        return
+    waiting = []
+    for timestamp_us, camera_id, metadata, image in session.unposed_frames:
+        if until_us is not None and timestamp_us > until_us:
+            waiting.append((timestamp_us, camera_id, metadata, image))
+            continue
+        camera = Camera(
+            metadata=metadata,
+            image=image,
+            camera_to_global_se3=rel_to_abs_se3(
+                origin=_ego_se3(session.ego_track.pose_at(timestamp_us)),
+                pose_se3=metadata.camera_to_imu_se3,
+            ),
+            timestamp=Timestamp.from_us(timestamp_us),
+        )
+        session.scene_api.append(timestamp_us, {get_modality_key(ModalityType.CAMERA, camera_id): camera})
+    session.unposed_frames = waiting
+
+
 def _ego_se3(ego_pose_local: jt.Float64[npt.NDArray[np.float64], " 4"]) -> PoseSE3:
     """
     Turns a flat ego pose into a yaw-only SE3 pose.
@@ -715,6 +813,21 @@ def _ego_se3(ego_pose_local: jt.Float64[npt.NDArray[np.float64], " 4"]) -> PoseS
         qy=0.0,
         qz=math.sin(yaw / 2.0),
     )
+
+
+def _flat_pose(pose: PoseSE3) -> jt.Float64[npt.NDArray[np.float64], " 4"]:
+    """
+    Turns an SE3 pose into the flat (x, y, z, yaw) form of the driver's ego poses.
+
+    Args:
+        pose: the pose.
+
+    Returns:
+        the (x, y, z, yaw) of the pose.
+    """
+    qw, qx, qy, qz = (float(value) for value in pose.array[3:7])
+    yaw = math.atan2(2.0 * (qw * qz + qx * qy), 1.0 - 2.0 * (qy * qy + qz * qz))
+    return np.array([pose.x, pose.y, pose.z, yaw], dtype=np.float64)
 
 
 def _resample_route(

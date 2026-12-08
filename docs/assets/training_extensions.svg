@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 534" width="1200" height="534">
+  <defs>
+    <marker id="mg" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible">
+      <path d="M0 0 L4 2 L0 4 Z" fill="#8A8A86" />
+    </marker>
+    <marker id="my" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible">
+      <path d="M0 0 L4 2 L0 4 Z" fill="#FDB927" />
+    </marker>
+    <marker id="mo" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible">
+      <path d="M0 0 L4 2 L0 4 Z" fill="#F0560F" />
+    </marker>
+    <marker id="mc" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible">
+      <path d="M0 0 L4 2 L0 4 Z" fill="#F3E9D2" />
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="1200" height="534" rx="24" fill="#0B0B0A" />
+  <text x="185.0" y="50.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#F6F1E4" text-anchor="middle">Torch function</text>
+  <text x="185.0" y="72.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="400" fill="#A8A396" text-anchor="middle">the model as written</text>
+  <text x="570.0" y="50.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#F6F1E4" text-anchor="middle">Check before training</text>
+  <text x="570.0" y="72.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="400" fill="#A8A396" text-anchor="middle">same batch, same output</text>
+  <text x="985.0" y="50.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#F6F1E4" text-anchor="middle">Runs in training</text>
+  <rect x="859" y="62" width="14" height="14" rx="4" fill="#FDB927" />
+  <text x="881.0" y="74.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="400" fill="#A8A396" text-anchor="start">Triton/CUDA kernel</text>
+  <rect x="1039" y="62" width="14" height="14" rx="4" fill="none" stroke="#F3E9D2" stroke-width="2" stroke-dasharray="3 2" />
+  <text x="1061.0" y="74.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="400" fill="#A8A396" text-anchor="start">torch</text>
+  <rect x="421.0" y="101.0" width="298.0" height="396.0" rx="18" fill="#15130C" stroke="#3A3524" stroke-width="1.5" />
+  <rect x="452.0" y="177.0" width="64" height="64" rx="7" fill="#15130C" stroke="#3A3524" stroke-width="1.5" />
+  <rect x="460.0" y="185.0" width="64" height="64" rx="7" fill="#15130C" stroke="#3A3524" stroke-width="1.5" />
+  <rect x="468.0" y="193.0" width="64" height="64" rx="7" fill="#15130C" stroke="#C9A44A" stroke-width="1.5" />
+  <rect x="478.0" y="203.0" width="8" height="8" rx="2" fill="#C9A44A" opacity="0.35" />
+  <rect x="478.0" y="215.0" width="8" height="8" rx="2" fill="#C9A44A" opacity="0.5" />
+  <rect x="478.0" y="227.0" width="8" height="8" rx="2" fill="#C9A44A" opacity="0.6499999999999999" />
+  <rect x="478.0" y="239.0" width="8" height="8" rx="2" fill="#C9A44A" opacity="0.7999999999999999" />
+  <rect x="490.0" y="203.0" width="8" height="8" rx="2" fill="#C9A44A" opacity="0.5" />
+  <rect x="490.0" y="215.0" width="8" height="8" rx="2" fill="#C9A44A" opacity="0.6499999999999999" />
+  <rect x="490.0" y="227.0" width="8" height="8" rx="2" fill="#C9A44A" opacity="0.7999999999999999" />
+  <rect x="490.0" y="239.0" width="8" height="8" rx="2" fill="#C9A44A" opacity="0.35" />
+  <rect x="502.0" y="203.0" width="8" height="8" rx="2" fill="#C9A44A" opacity="0.6499999999999999" />
+  <rect x="502.0" y="215.0" width="8" height="8" rx="2" fill="#C9A44A" opacity="0.7999999999999999" />
+  <rect x="502.0" y="227.0" width="8" height="8" rx="2" fill="#C9A44A" opacity="0.35" />
+  <rect x="502.0" y="239.0" width="8" height="8" rx="2" fill="#C9A44A" opacity="0.5" />
+  <rect x="514.0" y="203.0" width="8" height="8" rx="2" fill="#C9A44A" opacity="0.7999999999999999" />
+  <rect x="514.0" y="215.0" width="8" height="8" rx="2" fill="#C9A44A" opacity="0.35" />
+  <rect x="514.0" y="227.0" width="8" height="8" rx="2" fill="#C9A44A" opacity="0.5" />
+  <rect x="514.0" y="239.0" width="8" height="8" rx="2" fill="#C9A44A" opacity="0.6499999999999999" />
+  <text x="492.0" y="283.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="400" fill="#A8A396" text-anchor="middle">real batch</text>
+  <rect x="560.0" y="177.0" width="128" height="80" rx="8" fill="#0B0B0A" stroke="#3A3524" stroke-width="1.5" />
+  <path d="M570.0,217.0 L573.6,211.1 L577.2,205.7 L580.8,201.3 L584.4,198.3 L588.0,196.8 L591.6,196.9 L595.2,198.6 L598.8,201.6 L602.4,205.6 L606.0,210.0 L609.6,214.6 L613.2,218.9 L616.8,222.5 L620.4,225.3 L624.0,227.0 L627.6,227.7 L631.2,227.4 L634.8,226.4 L638.4,224.8 L642.0,222.8 L645.6,220.8 L649.2,218.9 L652.8,217.1 L656.4,215.7 L660.0,214.5 L663.6,213.7 L667.2,213.1 L670.8,212.7 L674.4,212.6 L678.0,212.7" fill="none" stroke="#F3E9D2" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity="0.4" />
+  <path d="M570.0,217.0 L573.6,211.1 L577.2,205.7 L580.8,201.3 L584.4,198.3 L588.0,196.8 L591.6,196.9 L595.2,198.6 L598.8,201.6 L602.4,205.6 L606.0,210.0 L609.6,214.6 L613.2,218.9 L616.8,222.5 L620.4,225.3 L624.0,227.0 L627.6,227.7 L631.2,227.4 L634.8,226.4 L638.4,224.8 L642.0,222.8 L645.6,220.8 L649.2,218.9 L652.8,217.1 L656.4,215.7 L660.0,214.5 L663.6,213.7 L667.2,213.1 L670.8,212.7 L674.4,212.6 L678.0,212.7" fill="none" stroke="#FDB927" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 4" />
+  <text x="624.0" y="283.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="400" fill="#A8A396" text-anchor="middle">torch = kernel?</text>
+  <circle cx="514.0" cy="355.0" r="22" fill="#1F1C12" stroke="#FDB927" stroke-width="2" />
+  <path d="M504.0,355.0 l7,8 l14,-16" fill="none" stroke="#FDB927" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+  <circle cx="626.0" cy="355.0" r="22" fill="#1D0C04" stroke="#F0560F" stroke-width="2" />
+  <path d="M618.0,347.0 l16,16 M634.0,347.0 l-16,16" stroke="#F0560F" stroke-width="3" stroke-linecap="round" />
+  <text x="514.0" y="399.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#FDB927" text-anchor="middle">pass</text>
+  <text x="626.0" y="399.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#FF7A3D" text-anchor="middle">miss or fail</text>
+  <text x="514.0" y="417.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="400" fill="#A8A396" text-anchor="middle">kernel</text>
+  <text x="626.0" y="417.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="400" fill="#A8A396" text-anchor="middle">torch</text>
+  <rect x="41.0" y="105.0" width="288.0" height="38.0" rx="20.0" fill="#15130C" stroke="#3A3524" stroke-width="1.5" />
+  <text x="62.0" y="129.5" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#F6F1E4" text-anchor="start">Fusion up-sample and add</text>
+  <path d="M338,124.0 L408,124.0" fill="none" stroke="#8A8A86" stroke-width="2.5" stroke-linecap="round" marker-end="url(#mg)" />
+  <path d="M728,124.0 L798,124.0" fill="none" stroke="#8A8A86" stroke-width="2.5" stroke-linecap="round" marker-end="url(#mg)" />
+  <rect x="811.0" y="105.0" width="348.0" height="38.0" rx="20.0" fill="#1F1C12" stroke="#FDB927" stroke-width="1.5" />
+  <text x="985.0" y="129.5" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#FDB927" text-anchor="middle">custom kernel</text>
+  <rect x="41.0" y="155.0" width="288.0" height="38.0" rx="20.0" fill="#15130C" stroke="#3A3524" stroke-width="1.5" />
+  <text x="62.0" y="179.5" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#F6F1E4" text-anchor="start">Latent BEV stem</text>
+  <path d="M338,174.0 L408,174.0" fill="none" stroke="#8A8A86" stroke-width="2.5" stroke-linecap="round" marker-end="url(#mg)" />
+  <path d="M728,174.0 L798,174.0" fill="none" stroke="#8A8A86" stroke-width="2.5" stroke-linecap="round" marker-end="url(#mg)" />
+  <rect x="811.0" y="155.0" width="348.0" height="38.0" rx="20.0" fill="#1F1C12" stroke="#FDB927" stroke-width="1.5" />
+  <text x="985.0" y="179.5" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#FDB927" text-anchor="middle">custom kernel</text>
+  <rect x="41.0" y="205.0" width="288.0" height="38.0" rx="20.0" fill="#15130C" stroke="#3A3524" stroke-width="1.5" />
+  <text x="62.0" y="229.5" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#F6F1E4" text-anchor="start">Fusion attention</text>
+  <path d="M338,224.0 L408,224.0" fill="none" stroke="#8A8A86" stroke-width="2.5" stroke-linecap="round" marker-end="url(#mg)" />
+  <path d="M728,224.0 L798,224.0" fill="none" stroke="#8A8A86" stroke-width="2.5" stroke-linecap="round" marker-end="url(#mg)" />
+  <rect x="811.0" y="205.0" width="348.0" height="38.0" rx="20.0" fill="#1F1C12" stroke="#FDB927" stroke-width="1.5" />
+  <text x="985.0" y="229.5" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#FDB927" text-anchor="middle">custom kernel</text>
+  <rect x="41.0" y="255.0" width="288.0" height="38.0" rx="20.0" fill="#15130C" stroke="#3A3524" stroke-width="1.5" />
+  <text x="62.0" y="279.5" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#F6F1E4" text-anchor="start">Planner attention</text>
+  <path d="M338,274.0 L408,274.0" fill="none" stroke="#8A8A86" stroke-width="2.5" stroke-linecap="round" marker-end="url(#mg)" />
+  <path d="M728,274.0 L798,274.0" fill="none" stroke="#8A8A86" stroke-width="2.5" stroke-linecap="round" marker-end="url(#mg)" />
+  <rect x="811.0" y="255.0" width="348.0" height="38.0" rx="20.0" fill="#15130C" stroke="#F3E9D2" stroke-width="1.5" stroke-dasharray="6 5" />
+  <text x="985.0" y="279.5" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#F3E9D2" text-anchor="middle">torch</text>
+  <rect x="41.0" y="305.0" width="288.0" height="38.0" rx="20.0" fill="#15130C" stroke="#3A3524" stroke-width="1.5" />
+  <text x="62.0" y="329.5" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#F6F1E4" text-anchor="start">SwiGLU feed-forward</text>
+  <path d="M338,324.0 L408,324.0" fill="none" stroke="#8A8A86" stroke-width="2.5" stroke-linecap="round" marker-end="url(#mg)" />
+  <path d="M728,324.0 L798,324.0" fill="none" stroke="#8A8A86" stroke-width="2.5" stroke-linecap="round" marker-end="url(#mg)" />
+  <rect x="811.0" y="305.0" width="348.0" height="38.0" rx="20.0" fill="#1F1C12" stroke="#FDB927" stroke-width="1.5" />
+  <text x="985.0" y="329.5" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#FDB927" text-anchor="middle">custom kernel</text>
+  <rect x="41.0" y="355.0" width="288.0" height="38.0" rx="20.0" fill="#15130C" stroke="#3A3524" stroke-width="1.5" />
+  <text x="62.0" y="379.5" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#F6F1E4" text-anchor="start">Adaptive norm</text>
+  <path d="M338,374.0 L408,374.0" fill="none" stroke="#8A8A86" stroke-width="2.5" stroke-linecap="round" marker-end="url(#mg)" />
+  <path d="M728,374.0 L798,374.0" fill="none" stroke="#8A8A86" stroke-width="2.5" stroke-linecap="round" marker-end="url(#mg)" />
+  <rect x="811.0" y="355.0" width="348.0" height="38.0" rx="20.0" fill="#1F1C12" stroke="#FDB927" stroke-width="1.5" />
+  <text x="985.0" y="379.5" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#FDB927" text-anchor="middle">custom kernel</text>
+  <rect x="41.0" y="405.0" width="288.0" height="38.0" rx="20.0" fill="#15130C" stroke="#3A3524" stroke-width="1.5" />
+  <text x="62.0" y="429.5" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#F6F1E4" text-anchor="start">Deformable sampling</text>
+  <path d="M338,424.0 L408,424.0" fill="none" stroke="#8A8A86" stroke-width="2.5" stroke-linecap="round" marker-end="url(#mg)" />
+  <path d="M728,424.0 L798,424.0" fill="none" stroke="#8A8A86" stroke-width="2.5" stroke-linecap="round" marker-end="url(#mg)" />
+  <rect x="811.0" y="405.0" width="348.0" height="38.0" rx="20.0" fill="#1F1C12" stroke="#FDB927" stroke-width="1.5" />
+  <text x="985.0" y="429.5" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#FDB927" text-anchor="middle">custom kernel</text>
+  <rect x="41.0" y="455.0" width="288.0" height="38.0" rx="20.0" fill="#15130C" stroke="#3A3524" stroke-width="1.5" />
+  <text x="62.0" y="479.5" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#F6F1E4" text-anchor="start">Optimizer update</text>
+  <path d="M338,474.0 L408,474.0" fill="none" stroke="#8A8A86" stroke-width="2.5" stroke-linecap="round" marker-end="url(#mg)" />
+  <path d="M728,474.0 L798,474.0" fill="none" stroke="#8A8A86" stroke-width="2.5" stroke-linecap="round" marker-end="url(#mg)" />
+  <rect x="811.0" y="455.0" width="348.0" height="38.0" rx="20.0" fill="#15130C" stroke="#F3E9D2" stroke-width="1.5" stroke-dasharray="6 5" />
+  <text x="985.0" y="479.5" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#F3E9D2" text-anchor="middle">torch</text>
+</svg>

@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 520" width="1200" height="520">
+  <defs>
+    <marker id="mg" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible">
+      <path d="M0 0 L4 2 L0 4 Z" fill="#8A8A86" />
+    </marker>
+    <marker id="my" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible">
+      <path d="M0 0 L4 2 L0 4 Z" fill="#FDB927" />
+    </marker>
+    <marker id="mo" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible">
+      <path d="M0 0 L4 2 L0 4 Z" fill="#F0560F" />
+    </marker>
+    <marker id="mc" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible">
+      <path d="M0 0 L4 2 L0 4 Z" fill="#F3E9D2" />
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="1200" height="520" rx="24" fill="#0B0B0A" />
+  <text x="356.0" y="36.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" fill="#A8A396" text-anchor="middle">Stage 1</text>
+  <clipPath id="sc0">
+    <rect x="209" y="53" width="294" height="182" rx="17" />
+  </clipPath>
+  <rect x="209" y="53" width="294" height="182" rx="17" fill="#15130C" />
+  <g clip-path="url(#sc0)">
+    <path d="M282.0,52 V236 M356.0,52 V236 M430.0,52 V236 M208,113.33333333333334 H504 M208,174.66666666666669 H504" fill="none" stroke="#211D12" stroke-width="1.5" stroke-linecap="round" />
+    <path d="M198.0,155.0 C252.4,155.0 292.3,155.0 332.3,155.0" fill="none" stroke="#2A271F" stroke-width="36" />
+    <path d="M332.3,155.0 C387.3,155.0 434.0,84.0 514.0,76.0" fill="none" stroke="#2A271F" stroke-width="36" />
+    <path d="M332.3,155.0 C387.3,155.0 434.0,206.0 514.0,214.0" fill="none" stroke="#2A271F" stroke-width="36" />
+    <path d="M198.0,155.0 C252.4,155.0 292.3,155.0 332.3,155.0" fill="none" stroke="#4A4430" stroke-width="1.5" stroke-dasharray="8 8" />
+    <path d="M332.3,155.0 C387.3,155.0 434.0,84.0 514.0,76.0" fill="none" stroke="#4A4430" stroke-width="1.5" stroke-dasharray="8 8" />
+    <path d="M332.3,155.0 C387.3,155.0 434.0,206.0 514.0,214.0" fill="none" stroke="#4A4430" stroke-width="1.5" stroke-dasharray="8 8" />
+    <g transform="translate(298.4,146.0) rotate(180.0)">
+      <rect x="-17.0" y="-11.0" width="34" height="22" rx="5" fill="none" stroke="#FDB927" stroke-width="2" />
+      <rect x="-12.0" y="-6.0" width="24" height="12" rx="3.5" fill="#6E6A5E" />
+    </g>
+    <g transform="translate(473.1,95.6) rotate(-22.2)">
+      <rect x="-17.0" y="-11.0" width="34" height="22" rx="5" fill="none" stroke="#FDB927" stroke-width="2" />
+      <rect x="-12.0" y="-6.0" width="24" height="12" rx="3.5" fill="#6E6A5E" />
+    </g>
+    <g transform="translate(438.6,183.2) rotate(204.1)">
+      <rect x="-17.0" y="-11.0" width="34" height="22" rx="5" fill="none" stroke="#FDB927" stroke-width="2" />
+      <rect x="-12.0" y="-6.0" width="24" height="12" rx="3.5" fill="#6E6A5E" />
+    </g>
+    <g transform="translate(237.8,164.0) rotate(0.0)">
+      <rect x="-12.0" y="-6.0" width="24" height="12" rx="3.5" fill="#F3E9D2" />
+    </g>
+  </g>
+  <rect x="209" y="53" width="294" height="182" rx="17" fill="none" stroke="#F3E9D2" stroke-width="1.5" />
+  <text x="356.0" y="266.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#F3E9D2" text-anchor="middle">Pretrain</text>
+  <text x="356.0" y="288.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="400" fill="#A8A396" text-anchor="middle">See the scene</text>
+  <path d="M512,144.0 L524,144.0" fill="none" stroke="#8A8A86" stroke-width="2.5" stroke-linecap="round" marker-end="url(#mg)" />
+  <rect x="209.0" y="327.0" width="294.0" height="40.0" rx="21.0" fill="#1F1C12" stroke="#FDB927" stroke-width="1.5" />
+  <text x="356.0" y="353.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#FDB927" text-anchor="middle">trained</text>
+  <rect x="209.0" y="385.0" width="294.0" height="40.0" rx="21.0" fill="#0B0B0A" stroke="#3A3524" stroke-width="1.5" />
+  <text x="356.0" y="411.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="15" font-weight="400" fill="#8A8A86" text-anchor="middle">not used</text>
+  <rect x="209.0" y="443.0" width="294.0" height="40.0" rx="21.0" fill="#0B0B0A" stroke="#3A3524" stroke-width="1.5" />
+  <text x="356.0" y="469.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="15" font-weight="400" fill="#8A8A86" text-anchor="middle">not used</text>
+  <text x="684.0" y="36.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" fill="#A8A396" text-anchor="middle">Stage 2</text>
+  <clipPath id="sc1">
+    <rect x="537" y="53" width="294" height="182" rx="17" />
+  </clipPath>
+  <rect x="537" y="53" width="294" height="182" rx="17" fill="#15130C" />
+  <g clip-path="url(#sc1)">
+    <path d="M610.0,52 V236 M684.0,52 V236 M758.0,52 V236 M536,113.33333333333334 H832 M536,174.66666666666669 H832" fill="none" stroke="#211D12" stroke-width="1.5" stroke-linecap="round" />
+    <path d="M526.0,155.0 C580.4,155.0 620.3,155.0 660.3,155.0" fill="none" stroke="#2A271F" stroke-width="36" />
+    <path d="M660.3,155.0 C715.3,155.0 762.0,84.0 842.0,76.0" fill="none" stroke="#2A271F" stroke-width="36" />
+    <path d="M660.3,155.0 C715.3,155.0 762.0,206.0 842.0,214.0" fill="none" stroke="#2A271F" stroke-width="36" />
+    <path d="M526.0,155.0 C580.4,155.0 620.3,155.0 660.3,155.0" fill="none" stroke="#4A4430" stroke-width="1.5" stroke-dasharray="8 8" />
+    <path d="M660.3,155.0 C715.3,155.0 762.0,84.0 842.0,76.0" fill="none" stroke="#4A4430" stroke-width="1.5" stroke-dasharray="8 8" />
+    <path d="M660.3,155.0 C715.3,155.0 762.0,206.0 842.0,214.0" fill="none" stroke="#4A4430" stroke-width="1.5" stroke-dasharray="8 8" />
+    <g transform="translate(626.4,146.0) rotate(180.0)">
+      <rect x="-12.0" y="-6.0" width="24" height="12" rx="3.5" fill="#6E6A5E" />
+    </g>
+    <g transform="translate(801.1,95.6) rotate(-22.2)">
+      <rect x="-12.0" y="-6.0" width="24" height="12" rx="3.5" fill="#6E6A5E" />
+    </g>
+    <g transform="translate(766.6,183.2) rotate(204.1)">
+      <rect x="-12.0" y="-6.0" width="24" height="12" rx="3.5" fill="#6E6A5E" />
+    </g>
+    <path d="M565.8,164.0 L572.8,164.0 L579.6,164.0 L586.3,164.0 L592.9,164.0 L599.4,164.0 L605.8,164.0 L612.1,164.0 L618.3,164.0 L624.4,164.0 L630.5,164.0 L636.5,164.0 L642.5,164.0 L648.5,164.0 L654.4,164.0 L660.3,164.0 L667.3,163.7 L674.2,162.8 L680.9,161.2 L687.6,159.2 L694.1,156.8 L700.5,153.9 L706.8,150.8 L713.1,147.3 L719.4,143.6 L725.7,139.8 L732.0,135.7 L738.3,131.6 L744.6,127.4 L751.0,123.2 L757.5,119.1 L764.1,114.9" fill="none" stroke="#FDB927" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+    <g transform="translate(565.8,164.0) rotate(0.0)">
+      <rect x="-12.0" y="-6.0" width="24" height="12" rx="3.5" fill="#F3E9D2" />
+    </g>
+  </g>
+  <rect x="537" y="53" width="294" height="182" rx="17" fill="none" stroke="#FDB927" stroke-width="1.5" />
+  <text x="684.0" y="266.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#FDB927" text-anchor="middle">Midtrain</text>
+  <text x="684.0" y="288.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="400" fill="#A8A396" text-anchor="middle">Drive from the scene</text>
+  <path d="M840,144.0 L852,144.0" fill="none" stroke="#8A8A86" stroke-width="2.5" stroke-linecap="round" marker-end="url(#mg)" />
+  <rect x="537.0" y="327.0" width="294.0" height="40.0" rx="21.0" fill="#1F1C12" stroke="#FDB927" stroke-width="1.5" />
+  <text x="684.0" y="353.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#FDB927" text-anchor="middle">trained</text>
+  <rect x="537.0" y="385.0" width="294.0" height="40.0" rx="21.0" fill="#1F1C12" stroke="#FDB927" stroke-width="1.5" />
+  <text x="684.0" y="411.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#FDB927" text-anchor="middle">trained</text>
+  <rect x="537.0" y="443.0" width="294.0" height="40.0" rx="21.0" fill="#0B0B0A" stroke="#3A3524" stroke-width="1.5" />
+  <text x="684.0" y="469.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="15" font-weight="400" fill="#8A8A86" text-anchor="middle">not used</text>
+  <text x="1012.0" y="36.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="600" fill="#A8A396" text-anchor="middle">Stage 3</text>
+  <clipPath id="sc2">
+    <rect x="865" y="53" width="294" height="182" rx="17" />
+  </clipPath>
+  <rect x="865" y="53" width="294" height="182" rx="17" fill="#15130C" />
+  <g clip-path="url(#sc2)">
+    <path d="M938.0,52 V236 M1012.0,52 V236 M1086.0,52 V236 M864,113.33333333333334 H1160 M864,174.66666666666669 H1160" fill="none" stroke="#211D12" stroke-width="1.5" stroke-linecap="round" />
+    <path d="M854.0,155.0 C908.4,155.0 948.3,155.0 988.3,155.0" fill="none" stroke="#2A271F" stroke-width="36" />
+    <path d="M988.3,155.0 C1043.3,155.0 1090.0,84.0 1170.0,76.0" fill="none" stroke="#2A271F" stroke-width="36" />
+    <path d="M988.3,155.0 C1043.3,155.0 1090.0,206.0 1170.0,214.0" fill="none" stroke="#2A271F" stroke-width="36" />
+    <path d="M854.0,155.0 C908.4,155.0 948.3,155.0 988.3,155.0" fill="none" stroke="#4A4430" stroke-width="1.5" stroke-dasharray="8 8" />
+    <path d="M988.3,155.0 C1043.3,155.0 1090.0,84.0 1170.0,76.0" fill="none" stroke="#4A4430" stroke-width="1.5" stroke-dasharray="8 8" />
+    <path d="M988.3,155.0 C1043.3,155.0 1090.0,206.0 1170.0,214.0" fill="none" stroke="#4A4430" stroke-width="1.5" stroke-dasharray="8 8" />
+    <g transform="translate(954.4,146.0) rotate(180.0)">
+      <rect x="-12.0" y="-6.0" width="24" height="12" rx="3.5" fill="#6E6A5E" />
+    </g>
+    <g transform="translate(1129.1,95.6) rotate(-22.2)">
+      <rect x="-12.0" y="-6.0" width="24" height="12" rx="3.5" fill="#6E6A5E" />
+    </g>
+    <g transform="translate(1094.6,183.2) rotate(204.1)">
+      <rect x="-12.0" y="-6.0" width="24" height="12" rx="3.5" fill="#6E6A5E" />
+    </g>
+    <path d="M893.8,164.0 L900.8,164.0 L907.6,164.0 L914.3,164.0 L920.9,164.0 L927.4,164.0 L933.8,164.0 L940.1,164.0 L946.3,164.0 L952.4,164.0 L958.5,164.0 L964.5,164.0 L970.5,164.0 L976.5,164.0 L982.4,164.0 L988.3,164.0 L996.3,164.4 L1004.2,165.5 L1012.2,167.3 L1020.2,169.7 L1028.4,172.7 L1036.8,176.1 L1045.3,179.9 L1054.1,184.0 L1063.1,188.3 L1072.4,192.7 L1082.0,197.2 L1092.0,201.7 L1102.3,206.0 L1113.1,210.1 L1124.3,213.8 L1136.0,217.1" fill="none" stroke="#FDB927" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+    <circle cx="1036.4" cy="175.9" r="11" fill="none" stroke="#F0560F" stroke-width="2.5" opacity="0.5" />
+    <circle cx="1036.4" cy="175.9" r="5.5" fill="#F0560F" />
+    <circle cx="1110.5" cy="209.1" r="11" fill="none" stroke="#F0560F" stroke-width="2.5" opacity="0.5" />
+    <circle cx="1110.5" cy="209.1" r="5.5" fill="#F0560F" />
+    <g transform="translate(893.8,164.0) rotate(0.0)">
+      <rect x="-12.0" y="-6.0" width="24" height="12" rx="3.5" fill="#F3E9D2" />
+    </g>
+  </g>
+  <rect x="865" y="53" width="294" height="182" rx="17" fill="none" stroke="#F0560F" stroke-width="1.5" />
+  <text x="1012.0" y="266.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="17" font-weight="700" fill="#FF7A3D" text-anchor="middle">Posttrain</text>
+  <text x="1012.0" y="288.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="14" font-weight="400" fill="#A8A396" text-anchor="middle">Follow the route</text>
+  <rect x="865.0" y="327.0" width="294.0" height="40.0" rx="21.0" fill="#15130C" stroke="#F3E9D2" stroke-width="1.5" stroke-dasharray="6 5" />
+  <text x="1012.0" y="353.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#F3E9D2" text-anchor="middle">frozen</text>
+  <rect x="865.0" y="385.0" width="294.0" height="40.0" rx="21.0" fill="#1F1C12" stroke="#FDB927" stroke-width="1.5" />
+  <text x="1012.0" y="411.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#FDB927" text-anchor="middle">trained</text>
+  <rect x="865.0" y="443.0" width="294.0" height="40.0" rx="21.0" fill="#1D0C04" stroke="#F0560F" stroke-width="1.5" />
+  <circle cx="924.0" cy="463.0" r="5.5" fill="#F0560F" stroke="#F0560F" stroke-width="2" />
+  <circle cx="942.0" cy="463.0" r="5.5" fill="none" stroke="#F0560F" stroke-width="2" />
+  <circle cx="960.0" cy="463.0" r="5.5" fill="none" stroke="#F0560F" stroke-width="2" />
+  <circle cx="978.0" cy="463.0" r="5.5" fill="none" stroke="#F0560F" stroke-width="2" />
+  <text x="990.0" y="469.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#FF7A3D" text-anchor="start">mostly dropped</text>
+  <text x="40.0" y="353.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#F6F1E4" text-anchor="start">BEV encoder</text>
+  <text x="40.0" y="411.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#F6F1E4" text-anchor="start">Motion planner</text>
+  <text x="40.0" y="469.0" font-family="'Fira Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#F6F1E4" text-anchor="start">Target points</text>
+</svg>

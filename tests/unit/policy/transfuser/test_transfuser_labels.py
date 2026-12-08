@@ -30,17 +30,16 @@ from shapely.geometry import Point
 from typing_extensions import override
 
 from py123d_garage.api.abstract_policy_config import uniform_offsets_us
-from py123d_garage.config.schema.policy.transfuser_config import (
+from py123d_garage.config.schema.policy.base_bev_config import (
     BevSemanticConfig,
-    BoxDetectionConfig,
     CameraConfig,
+    CenterNetConfig,
     LidarConfig,
-    PerspectiveConfig,
-    TransfuserConfig,
+    SemanticSegmentationConfig,
 )
-from py123d_garage.policy.transfuser import features as features_module
-from py123d_garage.policy.transfuser.labels import (
-    _angle_to_class,
+from py123d_garage.config.schema.policy.transfuser_config import TransfuserConfig
+from py123d_garage.policy.base_bev import features as features_module
+from py123d_garage.policy.base_bev.labels import (
     _compute_box_mask,
     _compute_center_net_labels,
     _coords_to_pixel,
@@ -51,9 +50,6 @@ from py123d_garage.policy.transfuser.labels import (
     build_perspective_labels,
     merge_semantic_classes,
     semantic_classes,
-)
-from py123d_garage.policy.transfuser.network.decoder.center_net_decoder import (
-    class2angle,
 )
 
 # One box row is (x, y, yaw, length, width); see BoundingBoxSE2Index.
@@ -99,38 +95,6 @@ def test_semantic_mapping_keeps_native_ids_of_the_configured_classes() -> None:
         _map_semantic(image, _ExtendedLabel, [1, 12])
 
 
-def test_angle_to_class_hand_computed_bins() -> None:
-    """12 bins of pi/6: bin centers get residual 0, in-between angles keep the exact remainder."""
-    assert _angle_to_class(0.0, 12) == (0, 0.0)
-    bin_idx, residual = _angle_to_class(np.pi / 6.0, 12)
-    assert bin_idx == 1
-    assert abs(residual) < 1e-12
-    bin_idx, residual = _angle_to_class(0.2, 12)
-    assert bin_idx == 0
-    assert np.isclose(residual, 0.2)
-    bin_idx, residual = _angle_to_class(-0.2, 12)
-    assert bin_idx == 0
-    assert np.isclose(residual, -0.2)
-    bin_idx, residual = _angle_to_class(np.pi, 12)
-    assert bin_idx == 6
-    assert abs(residual) < 1e-12
-
-
-def test_angle_to_class_round_trips_through_class2angle() -> None:
-    angles = [-3.0, -1.0, -0.2, 0.0, 0.7, 2.0, 3.1]
-    encoded = [_angle_to_class(angle, 12) for angle in angles]
-    decoded = class2angle(
-        torch.tensor([[bin_idx for bin_idx, _ in encoded]]),
-        torch.tensor([[residual for _, residual in encoded]]),
-        num_dir_bins=12,
-    )
-    assert torch.allclose(
-        decoded,
-        torch.tensor([angles], dtype=torch.float32),
-        atol=1e-6,
-    )
-
-
 def test_coords_to_pixel_maps_extents_to_raster() -> None:
     """Column indexes x from bev_min_x, row indexes y from bev_min_y, at 4 px/m."""
     config = TransfuserConfig(
@@ -168,10 +132,9 @@ def test_center_net_labels_single_vehicle() -> None:
     assert targets.center_net_wh[:, 34, 42].tolist() == [4.0, 2.0]
     assert targets.center_net_offset[:, 34, 42].tolist() == [0.5, 0.75]
     assert float(targets.center_net_wh.sum()) == 6.0
-    assert int(targets.center_net_yaw_class[34, 42]) == 1
-    assert torch.isclose(
-        targets.center_net_yaw_res[0, 34, 42],
-        torch.tensor(0.3 - np.pi / 6.0, dtype=torch.float32),
+    assert torch.allclose(
+        targets.center_net_yaw[:, 34, 42],
+        torch.tensor([np.sin(0.3), np.cos(0.3)], dtype=torch.float32),
     )
     assert float(targets.center_net_pixel_weight[:, 34, 42].sum()) == 2.0
     assert float(targets.center_net_pixel_weight.sum()) == 2.0
@@ -234,7 +197,7 @@ def test_center_net_velocity_only_with_sweep_history() -> None:
     config = TransfuserConfig(
         trajectory_offsets_us=uniform_offsets_us(500_000, 4_000_000),
         required_target_point_distances_m=[45.0],
-        box_detection_config=BoxDetectionConfig(predict_box_velocity=True),
+        box_detection_config=CenterNetConfig(predict_box_velocity=True),
         lidar_config=LidarConfig(
             lidar_interval_us=100_000,
             lidar_horizon_us=100_000,
@@ -321,7 +284,7 @@ def test_semantic_class_merges_fold_and_renumber() -> None:
         int(DefaultCameraSegmentationLabel[name].value) for name in ("ROAD", "SIDEWALK", "TERRAIN", "VEHICLE")
     )
     config = TransfuserConfig(
-        perspective_config=PerspectiveConfig(
+        semantic_segmentation_config=SemanticSegmentationConfig(
             use_semantic=True,
             semantic_class_merges={sidewalk: road, terrain: 0},
         ),
@@ -336,14 +299,14 @@ def test_semantic_class_merges_fold_and_renumber() -> None:
     assert merge_semantic_classes(label, TransfuserConfig()) is label
     with pytest.raises(AssertionError, match=r"\[99\]"):
         semantic_classes(
-            TransfuserConfig(perspective_config=PerspectiveConfig(semantic_class_merges={99: road})),
+            TransfuserConfig(semantic_segmentation_config=SemanticSegmentationConfig(semantic_class_merges={99: road})),
         )
 
 
 def test_semantic_class_merges_on_native_ids() -> None:
     """With native class ids the label stores positions, so merges renumber those positions."""
     config = TransfuserConfig(
-        perspective_config=PerspectiveConfig(
+        semantic_segmentation_config=SemanticSegmentationConfig(
             use_semantic=True,
             semantic_class_ids=[0, 1, 8, 15],
             semantic_class_merges={8: 0},
@@ -438,19 +401,24 @@ def test_perspective_labels_follow_the_camera_rows(monkeypatch: pytest.MonkeyPat
             past_camera_offset_us=500_000,
             num_past_camera_rows=2,
         ),
-        perspective_config=PerspectiveConfig(use_semantic=True, use_depth=False),
+        semantic_segmentation_config=SemanticSegmentationConfig(use_semantic=True),
     )
     anchor_us = 1_000_000
     old, mid, now = (int(member.value) for member in list(DefaultCameraSegmentationLabel)[1:4])
     scene = _PerspectiveScene({anchor_us - 1_000_000: old, anchor_us - 500_000: mid, anchor_us: now}, anchor_us)
-    num_label_rows = 96 // config.perspective_config.perspective_downsample_factor
+    num_label_rows = 96 // config.semantic_segmentation_config.perspective_downsample_factor
 
     def row_classes(past: list[SimpleNamespace | None]) -> list[int]:
         monkeypatch.setattr(features_module, "sample_past_camera", lambda *_, **__: past)
+        # The fake scenes share one log and uuid, which the frame-row memo is keyed by.
+        features_module._LAST_FRAME_ROWS.clear()  # pyright: ignore[reportPrivateUsage]
         semantic, depth = build_perspective_labels(cast(SceneAPI, scene), config)
         assert depth is None
         assert semantic is not None
-        assert semantic.shape == (num_label_rows, 64 // config.perspective_config.perspective_downsample_factor)
+        assert semantic.shape == (
+            num_label_rows,
+            64 // config.semantic_segmentation_config.perspective_downsample_factor,
+        )
         rows = semantic.reshape(3, num_label_rows // 3, -1)
         assert all(bool((row == row[0, 0]).all()) for row in rows)
         return [int(row[0, 0]) for row in rows]

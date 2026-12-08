@@ -25,6 +25,26 @@ def import_string(target: str) -> Any:
     return getattr(importlib.import_module(module_name), object_name)
 
 
+def import_class(target: str, base_class: type[T]) -> type[T]:
+    """
+    Imports the class named by a module:name path, e.g. torch.nn:ReLU.
+
+    Args:
+        target: the module:name path.
+        base_class: the class it must subclass.
+
+    Returns:
+        the imported class.
+
+    Raises:
+        TypeError: if the target is not a base_class subclass.
+    """
+    target_class = import_string(target)
+    if not (isinstance(target_class, type) and issubclass(target_class, base_class)):
+        raise TypeError(f"{target!r} is not a {base_class.__name__} subclass.")
+    return target_class
+
+
 @runtime_checkable
 class _HasTarget(Protocol):
     """A config that names the class to build."""

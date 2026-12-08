@@ -29,7 +29,7 @@ from py123d_garage.common.config_help import (
     save_config,
 )
 from py123d_garage.common.logging_setup import setup_logging
-from py123d_garage.config.presets.offline_data_sources.navsim import navtest
+from py123d_garage.config.presets.offline_data_sources.nuplan import nuplan_test
 from py123d_garage.config.schema.evaluation.open_loop_config import OpenLoopBenchmarkConfig
 from py123d_garage.config.schema.evaluation.parallel_offline_evaluation_config import ParallelizationConfig
 from py123d_garage.datatypes.numerics import PositiveInt
@@ -43,6 +43,7 @@ from py123d_garage.evaluation.help import (
 )
 from py123d_garage.evaluation.help.policy_building import build_evaluation_policy
 from py123d_garage.py123d_help.scene_builders import VerboseProcessPoolExecutor
+from py123d_garage.py123d_help.scene_readers import anchor_ego_state_se3
 from py123d_garage.py123d_help.scene_readers.ego_state import sample_ego_se2
 
 LOG = logging.getLogger(__name__)
@@ -66,11 +67,12 @@ def main(cfg: DictConfig) -> None:
         build_from_string(benchmark_config.policy_config, AbstractPolicy),
     )
 
-    # Falls back to navtest so the entry point runs without any config.
     if not benchmark_config.benchmark_offline_data_sources:
         benchmark_config = replace(
             benchmark_config,
-            benchmark_offline_data_sources=[navtest(py123d_garage_policy.policy_config, benchmark_config)],
+            benchmark_offline_data_sources=[
+                nuplan_test(py123d_garage_policy.policy_config, benchmark_config, timestamp_threshold_s=2.0),
+            ],
         )
 
     parallelization: ParallelizationConfig = benchmark_config.parallelization_config
@@ -122,6 +124,7 @@ def main(cfg: DictConfig) -> None:
             parallelization.inference_batch_size,
             max_workers,
             output_dir / "visualizations" if benchmark_config.save_visualizations else None,
+            nan_past_route_end=not benchmark_config.scored_scene_needs_route,
         )
         LOG.info("Running Scoring")
         results.extend(_score_scenes(scenes, trajectories, py123d_garage_policy.policy_config))
@@ -192,8 +195,7 @@ def _compute_displacement_errors(
         offsets_us=offsets_us,
         relative_to_anchor=True,
     )
-    ego_state_se3 = scene.get_ego_state_se3_at_iteration(0)
-    assert ego_state_se3 is not None, "Ego state should be available for displacement scoring!"
+    ego_state_se3 = anchor_ego_state_se3(scene)
     # The first predicted pose is one policy step past the anchor; prepending the anchor origin covers finer grids.
     anchored_prediction = TrajectorySE2(
         pose_se2_array=np.vstack(

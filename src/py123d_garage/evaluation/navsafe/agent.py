@@ -27,6 +27,7 @@ from py123d.datatypes import (
     Timestamp,
     camera_metadata_from_dict,
 )
+from py123d.datatypes.metadata.route_metadata import RouteMetadata
 from py123d.datatypes.modalities.base_modality import get_modality_key
 from py123d.geometry import PoseSE3, Vector3D
 from py123d.geometry.transform import rel_to_abs_se3
@@ -38,6 +39,7 @@ from py123d_garage.common.config_help import load_evaluation_config
 from py123d_garage.config.schema.evaluation.navsafe_config import NavsafeBenchmarkConfig
 from py123d_garage.evaluation.alpasim.help.plan import make_plan
 from py123d_garage.evaluation.help.policy_building import build_evaluation_policy
+from py123d_garage.py123d_help.misc import provided_route_source_info
 from py123d_garage.py123d_help.scene_api.online_scene_api import OnlineSceneAPI
 
 # NavSafe reconstructs nuPlan logs and renders nuPlan's front camera.
@@ -47,18 +49,24 @@ _FRAME_US: Final[int] = 100_000
 # NavSafe tracks the plan as positions 0.5 s apart over 4 s.
 _PLAN_INTERVAL_S: Final[float] = 0.5
 _NUM_PLAN_POSES: Final[int] = 8
+# The routes of lib/navsafe/tools/ego_routes.npz have a vertex every meter.
+_ROUTE_RESOLUTION_M: Final[float] = 1.0
+# The ego's vertex is searched this far past its last one only, so the ego stays put where the route crosses itself.
+_ROUTE_SEARCH_VERTICES: Final[int] = 50
 
 
 class GarageAgent:
     """Plans with a garage policy on every call, from the front camera and the ego state NavSafe serves."""
 
-    def __init__(self, checkpoint_file: str, device: torch.device) -> None:
+    def __init__(self, checkpoint_file: str, device: torch.device, ego_routes_file: str | None) -> None:
         """
         Builds the policy from the checkpoint, its config.yaml and the nuPlan sensor rig saved next to it.
 
         Args:
             checkpoint_file: the policy checkpoint.
             device: the device the policy runs on.
+            ego_routes_file: the routes the scenarios' full nuPlan logs drove, by scenario and in UTM coordinates,
+                for target points on them; None plans without navigation intent.
         """
         sensor_rig_file = Path(checkpoint_file).parent / f"sensor_rig_{_DATASET}.yaml"
         config = load_evaluation_config(
@@ -78,6 +86,9 @@ class GarageAgent:
             rig_modalities[get_modality_key(ModalityType.CAMERA, _CAMERA_ID)],
         )
         self._scene_api: OnlineSceneAPI | None = None
+        self._ego_routes_file = ego_routes_file
+        self._route_xy: jt.Float64[npt.NDArray[np.float64], "num_vertices 2"] | None = None
+        self._route_vertex = 0
 
     def plan(
         self,
@@ -85,10 +96,12 @@ class GarageAgent:
         image: jt.UInt8[npt.NDArray[np.uint8], "height width 3"],
     ) -> jt.Float64[npt.NDArray[np.float64], "num_poses 2"]:
         """
-        Observes the call's ego state and front camera, then plans without navigation intent.
+        Observes the call's ego state and front camera, then plans, with target points on the scenario's route if the
+        agent was given the routes and without navigation intent otherwise.
 
         Args:
-            request: the frame and the ego's box centre state in the world frame.
+            request: the frame, the ego's box centre state in the world frame, the scenario and the UTM position of
+                the world frame's origin.
             image: the RGB front camera frame.
 
         Returns:
@@ -113,6 +126,30 @@ class GarageAgent:
                     past_us,
                     {get_modality_key(ModalityType.EGO_STATE_SE3): _ego_state(request, past_us)},
                 )
+            if self._ego_routes_file is not None:
+                with np.load(self._ego_routes_file) as routes_utm_xy:
+                    route_xy: jt.Float64[npt.NDArray[np.float64], "num_vertices 2"] = np.asarray(
+                        routes_utm_xy[request["scenario"]],
+                        dtype=np.float64,
+                    ) - np.asarray(request["origin_xy"], dtype=np.float64)
+                self._scene_api.set_route(
+                    RouteMetadata(
+                        resolution_m=_ROUTE_RESOLUTION_M,
+                        total_arc_m=(len(route_xy) - 1) * _ROUTE_RESOLUTION_M,
+                        polyline_x=[float(x) for x in route_xy[:, 0]],
+                        polyline_y=[float(y) for y in route_xy[:, 1]],
+                        polyline_z=[ego_state.rear_axle_se3.z] * len(route_xy),
+                        cache_source_info=provided_route_source_info("route of the NavSafe scenario's nuPlan log"),
+                        source="provided",
+                    ),
+                )
+                self._route_xy = route_xy
+        rear_axle = ego_state.rear_axle_se3
+        if self._route_xy is not None:
+            vertices_ahead_xy = self._route_xy[self._route_vertex : self._route_vertex + _ROUTE_SEARCH_VERTICES + 1]
+            self._route_vertex += int(
+                np.argmin(np.linalg.norm(vertices_ahead_xy - np.array([rear_axle.x, rear_axle.y]), axis=1)),
+            )
         self._scene_api.append(
             time_us,
             {
@@ -127,20 +164,22 @@ class GarageAgent:
                     timestamp=Timestamp.from_us(time_us),
                 ),
             },
+            route_progress_m=self._route_vertex * _ROUTE_RESOLUTION_M,
         )
 
         policy_config = self._policy.policy_config
-        features: AbstractFeatures = self._policy.build_features(self._scene_api.snapshot(), {})
+        snapshot = self._scene_api.snapshot()
+        features: AbstractFeatures = self._policy.build_features(snapshot, {})
         features = features.apply(lambda tensor: tensor.unsqueeze(0))
-        num_target_points = len(policy_config.required_target_point_distances_m)
-        navigation = NavigationConditioning(
-            target_points=torch.full((1, num_target_points, 2), torch.nan),
-            target_point_headings=torch.full((1, num_target_points), torch.nan),
-        )
+        # Without a route, and for the points past the route's end, the target points are NaN, which is no intent.
+        navigation = NavigationConditioning.from_scene(
+            snapshot,
+            policy_config.required_target_point_distances_m,
+            nan_past_route_end=True,
+        ).apply(lambda tensor: tensor.unsqueeze(0))
         with torch.no_grad():
             predictions = self._policy.forward(features.to(self._device), navigation.to(self._device))
         poses_rig = predictions.ego_trajectory_se2[0].float().cpu().numpy().astype(np.float64)
-        rear_axle = ego_state.rear_axle_se3
         plan = make_plan(
             poses_rig,
             np.array([rear_axle.x, rear_axle.y, rear_axle.z, rear_axle.yaw], dtype=np.float64),
@@ -232,7 +271,7 @@ def main() -> None:
     # The protocol owns stdout; everything the policy prints goes to stderr.
     protocol_out = os.fdopen(os.dup(sys.stdout.fileno()), "w")
     os.dup2(sys.stderr.fileno(), sys.stdout.fileno())
-    agent = GarageAgent(sys.argv[1], torch.device("cuda"))
+    agent = GarageAgent(sys.argv[1], torch.device("cuda"), os.environ.get("PY123D_GARAGE_NAVSAFE_EGO_ROUTES"))
     protocol_out.write("READY\n")
     protocol_out.flush()
     for line in sys.stdin.buffer:

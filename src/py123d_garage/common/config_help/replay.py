@@ -36,18 +36,12 @@ def finalize_evaluation(cfg: DictConfig, config_class: type[T], overrides: list[
     """
     merged = typed_config(cfg, config_class)
     checkpoints = cast("list[str] | None", OmegaConf.select(merged, _CHECKPOINTS_KEY))
-    if not checkpoints:
+    if not checkpoints or len(checkpoints) != 1:
         raise ValueError(
-            f"evaluation needs {_CHECKPOINTS_KEY}=[<checkpoint>, ...]; the policy replays the config.yaml next to it.",
+            f"evaluation needs {_CHECKPOINTS_KEY}=[<checkpoint>], one checkpoint; the policy replays the config.yaml "
+            "next to it, and ensembles are left to downstream code.",
         )
-    saved_policy_configs = [_saved_policy_config(checkpoint) for checkpoint in checkpoints]
-    for checkpoint, saved in zip(checkpoints[1:], saved_policy_configs[1:], strict=True):
-        if saved != saved_policy_configs[0]:
-            raise ValueError(
-                f"{checkpoint} was trained with a different policy_config than {checkpoints[0]}; "
-                "an ensemble averages checkpoints of one recipe.",
-            )
-    replay_values(merged, {"policy_config": saved_policy_configs[0]}, skip_unknown=True)
+    replay_values(merged, {"policy_config": _saved_policy_config(checkpoints[0])}, skip_unknown=True)
     # The saved config overwrote the policy_config overrides, so apply them again without their + prefix.
     for override in overrides:
         appended = override.lstrip("+")

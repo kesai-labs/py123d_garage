@@ -17,7 +17,7 @@ COPY --from=ghcr.io/astral-sh/uv:0.8 /uv /usr/local/bin/uv
 
 COPY pyproject.toml /opt/py123d-garage/pyproject.toml
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv pip install --python /opt/venv/bin/python -r /opt/py123d-garage/pyproject.toml --extra alpasim
+    uv pip install --python /opt/venv/bin/python -r /opt/py123d-garage/pyproject.toml --extra alpasim --extra train
 
 COPY . /opt/py123d-garage
 RUN uv pip install --python /opt/venv/bin/python --no-deps /opt/py123d-garage

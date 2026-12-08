@@ -6,7 +6,7 @@ requires = [ "setuptools>=68", "wheel" ]
 
 [project]
 name = "py123d-garage"
-version = "0.2.4"
+version = "0.3.0"
 description = "Py123D Garage"
 readme = "README.md"
 license = { text = "Apache-2.0" }
@@ -35,7 +35,7 @@ dependencies = [
   "opencv-python-headless>=4.10.0.84",
   "pandas>=2.2.3,<3",
   "pillow>=10.4",
-  "py123d>=0.7,<0.8",
+  "py123d==0.8",
   "pyarrow>=18",
   "pyyaml>=6.0.2",
   "scipy>=1.14.1",
@@ -51,10 +51,10 @@ optional-dependencies.alpasim = [
   "grpcio>=1.66.2",
 ]
 optional-dependencies.carla = [
-  "carla==0.9.15",
   "dictor>=0.1",
   "ephem>=4",
   "py-trees==0.8.3",
+  "safetensors>=0.4",
   # The cloned leaderboards read the carla version through pkg_resources, which setuptools 82 removed.
   "setuptools<82",
   "simple-watchdog-timer>=0.1",
@@ -71,9 +71,9 @@ optional-dependencies.train = [
 urls."Bug Tracker" = "https://github.com/kesai-labs/py123d_garage/issues"
 urls.Homepage = "https://github.com/kesai-labs/py123d_garage"
 scripts.py123d-garage-cache = "py123d_garage.cache.build_cache:main"
+scripts.py123d-garage-collect-carla = "py123d_garage.data_generation.carla.collect:main"
 scripts.py123d-garage-evaluation-alpasim = "py123d_garage.evaluation.alpasim.evaluate:main"
 scripts.py123d-garage-evaluation-carla = "py123d_garage.evaluation.carla.evaluate:main"
-scripts.py123d-garage-evaluation-navsim = "py123d_garage.evaluation.navsim.evaluate:main"
 scripts.py123d-garage-evaluation-open-loop = "py123d_garage.evaluation.open_loop.evaluate:main"
 scripts.py123d-garage-fill-session-cache = "py123d_garage.training.fill_session_cache:main"
 scripts.py123d-garage-training = "py123d_garage.training.train:main"
@@ -90,6 +90,7 @@ dev = [
   "pydoclint==0.9.1",
   "pytest==9.1.1",
   "pytest-cov==7.1",
+  "pytest-xdist==3.8",
   "ruff==0.15.22",
   "scipy-stubs>=1.15",
   "types-networkx>=3.5",
@@ -157,7 +158,8 @@ lint.isort.known-first-party = [ "py123d_garage" ]
 lint.isort.required-imports = [ "from __future__ import annotations" ]
 
 [tool.codespell]
-ignore-words-list = "statics,deques,ue,nd,nam"
+ignore-words-list = "statics,deques,ue,nd,nam,lew"
+ignore-regex = "data:image/[a-z+]+;base64,[A-Za-z0-9+/=]+"
 
 [tool.pydoclint]
 style = "google"
@@ -171,7 +173,8 @@ check-yield-types = false
 ini_options.pythonpath = [ "src" ]
 ini_options.testpaths = [ "tests" ]
 ini_options.markers = [
-  "slow: tests that are slow to run (deselected by default; run with `-m slow` or `-m ''`)",
+  "slow: regression tests under tests/regression (deselected by default; run with `pytest tests/regression -m slow`)",
+  "compiles: calls torch.compile, so with the runtime type checking hook on it runs in a subprocess without it",
 ]
 ini_options.addopts = [ "-m", "not slow" ]
 
@@ -195,12 +198,12 @@ html.directory = "outputs/coverage/html"
 xml.output = "outputs/coverage/coverage.xml"
 
 [tool.basedpyright]
-include = [ "src/py123d_garage", "cuda/src/py123d_garage_cuda", "tests" ]
+include = [ "src/py123d_garage", "src/timm_extensions", "extensions/src/py123d_garage_extensions", "tests" ]
 typeCheckingMode = "standard"
 pythonVersion = "3.10"
 # The editable install is invisible to static analysis; resolve imports from src/, and the opt-in CUDA package from
 # its sources whether or not (or whichever version of) it is installed.
-extraPaths = [ "src", "cuda/src" ]
+extraPaths = [ "src", "extensions/src" ]
 stubPath = "lib/typing"
 # jaxtyping shape annotations are checked at runtime by beartype, not statically.
 reportMissingTypeStubs = false
@@ -208,6 +211,9 @@ reportImplicitOverride = "error"
 executionEnvironments = [
   # CARLA and the leaderboard join sys.path only at runtime.
   { root = "src/py123d_garage/evaluation/carla", extraPaths = [ "src" ], reportMissingImports = "hint" },
+  # The expert keeps the shape of its source in LEAD and calls the untyped CARLA client throughout.
+  { root = "src/py123d_garage/data_generation/carla/expert", extraPaths = [ "src" ], reportMissingImports = "hint", reportAttributeAccessIssue = "warning", reportCallIssue = "warning", reportArgumentType = "warning", reportReturnType = "warning", reportIndexIssue = "warning", reportGeneralTypeIssues = "warning", reportOptionalSubscript = "warning", reportOptionalMemberAccess = "warning", reportOptionalOperand = "warning", reportOptionalIterable = "warning", reportImplicitOverride = "warning" },
+  { root = "src/py123d_garage/data_generation/carla", extraPaths = [ "src" ], reportMissingImports = "hint" },
   # alpasim_driver/alpasim_grpc live in the gitignored AlpaSim checkout; without it (CI) their imports and @override checks degrade to warnings.
   { root = "src/py123d_garage/evaluation/alpasim", extraPaths = [
     "src",
@@ -228,7 +234,7 @@ executionEnvironments = [
   { root = "src/py123d_garage/py123d_help/scene_builders", extraPaths = [ "src" ], reportUnknownVariableType = "error", reportUnknownMemberType = "error", reportUnknownParameterType = "error", reportUnknownArgumentType = "error", reportMissingParameterType = "error", reportMissingTypeArgument = "error", reportUnnecessaryCast = "error" },
   { root = "src/py123d_garage/config", extraPaths = [ "src" ], reportUnknownVariableType = "error", reportUnknownMemberType = "error", reportUnknownParameterType = "error", reportUnknownArgumentType = "error", reportMissingParameterType = "error", reportMissingTypeArgument = "error", reportUnnecessaryCast = "error" },
   { root = "src/py123d_garage/training", extraPaths = [ "src" ], reportUnknownVariableType = "error", reportUnknownMemberType = "error", reportUnknownParameterType = "error", reportUnknownArgumentType = "error", reportMissingParameterType = "error", reportMissingTypeArgument = "error", reportUnnecessaryCast = "error" },
-  { root = "cuda/src/py123d_garage_cuda", extraPaths = [ "src", "cuda/src" ] },
+  { root = "extensions/src/py123d_garage_extensions", extraPaths = [ "src", "extensions/src" ] },
   { root = "src", extraPaths = [ "src" ] },
 ]
 
@@ -240,7 +246,8 @@ root_package = "py123d_garage"
 name = "layered architecture"
 type = "layers"
 layers = [
-  "training | evaluation",
+  "training | evaluation | data_generation",
+  "carla_help",
   "policy",
   "config",
   "api",
@@ -255,6 +262,8 @@ ignore_imports = [
   "py123d_garage.cache.build_cache -> py123d_garage.api.abstract_policy",
   "py123d_garage.cache.build_cache -> py123d_garage.api.contract_verifications",
   "py123d_garage.cache.build_cache -> py123d_garage.config.**",
+  # The CARLA evaluation's traffic is driven by the data generation expert.
+  "py123d_garage.evaluation.carla.expert_traffic -> py123d_garage.data_generation.carla.expert.**",
 ]
 
 [[tool.importlinter.contracts]]
@@ -272,6 +281,16 @@ name = "config schema is independent of presets"
 type = "forbidden"
 source_modules = [ "py123d_garage.config.schema" ]
 forbidden_modules = [ "py123d_garage.config.presets" ]
+
+[[tool.importlinter.contracts]]
+# Decoders, features, labels and visualization of policy.base_bev serve the policies without importing them.
+name = "the shared BEV package knows no policy"
+type = "forbidden"
+source_modules = [ "py123d_garage.policy.base_bev" ]
+forbidden_modules = [
+  "py123d_garage.policy.bevformer",
+  "py123d_garage.policy.transfuser",
+]
 
 [[tool.importlinter.contracts]]
 name = "training is policy-agnostic"
